@@ -10,6 +10,14 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+ALGORITHMS = [
+            "K-Means Clustering",
+            "Graph Processing",
+            "Monte Carlo Simulation",
+            ]
+
+EXECUTION_MODES = ["Sequential", "Multi-Core", "Distributed"]
+
 SIZES = {
     "button_width": 150,
     "button_height": 40,
@@ -144,6 +152,7 @@ def make_card(
     description_font_size,
     title_color,
     description_color,
+    widget = None,
 ):
     """Create a white dashboard card with a subtle border."""
     card = QFrame()
@@ -167,9 +176,12 @@ def make_card(
     description_label = make_label(
         description, description_font_size, description_color, bold_type="bold"
     )
+    description_label.setWordWrap(True)
 
     layout.addWidget(title_label)
     layout.addWidget(description_label)
+    if widget is not None:
+        layout.addWidget(widget)
     return card
 
 def make_table(data, headers):

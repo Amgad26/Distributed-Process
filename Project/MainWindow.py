@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from Screens.AlgorithmsScreen import AlgorithmsScreen
 from Screens.DashboardScreen import DashboardScreen
 
 
@@ -28,6 +29,7 @@ class MainWindow(QMainWindow):
     def create_screens(self):
         # create instances of the screens
         self.dashboard_screen = DashboardScreen()
+        self.algorithms_screen = AlgorithmsScreen()
         
     def create_navigation(self):
         self.navigation_panel , self.navigation_buttons = make_navigation_panel()
@@ -46,6 +48,7 @@ class MainWindow(QMainWindow):
         self.pages = QStackedWidget()
         
         self.pages.addWidget(self.dashboard_screen)
+        self.pages.addWidget(self.algorithms_screen)
         
         # main application layout
         central_widget = QWidget()
@@ -72,5 +75,16 @@ class MainWindow(QMainWindow):
             lambda: self.change_page(self.dashboard_screen)
         )
         
+        self.algorithms_screen.algorithm_selected.connect(
+            self.open_algorithm_configuration
+    )
+        
     def change_page(self, page):
-        self.pages.setCurrentWidget(page)    
+        self.pages.setCurrentWidget(page)
+        
+    def open_algorithm_configuration(self, algorithm):
+        self.configuration_screen.set_algorithm(algorithm)
+
+        self.navigation_panel.hide()
+
+        self.change_page(self.configuration_screen)

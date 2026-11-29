@@ -1,5 +1,7 @@
 from GUIBuilder import (
+    ALGORITHMS,
     COLORS,
+    EXECUTION_MODES,
     SIZES,
     make_card,
     make_label,
@@ -66,11 +68,7 @@ class DashboardScreen(QWidget):
         self.available_algorithms_and_executions_layout.setContentsMargins(0, 0, 0, 0)
         self.available_algorithms_and_executions_layout.setSpacing(12)
 
-        available_algorithms = [
-            "K-Means Clustering",
-            "Graph Processing",
-            "Monte Carlo Simulation",
-        ]
+        available_algorithms = ALGORITHMS
         
         available_algorithms_text = "\n".join(available_algorithms)
         
@@ -80,7 +78,7 @@ class DashboardScreen(QWidget):
             COLORS["subtitle_text"], COLORS["label_text"]
         )
 
-        available_executions_modes = ["Sequential", "Multi-Core", "Distributed"]
+        available_executions_modes = EXECUTION_MODES
         available_executions_text = "\n".join(available_executions_modes)
         
         available_executions_card = make_card(
