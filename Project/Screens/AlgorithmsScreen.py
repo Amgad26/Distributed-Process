@@ -1,5 +1,5 @@
 from GUIBuilder import ALGORITHMS, COLORS, SIZES, make_button, make_card, make_label
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QVBoxLayout,
     QWidget,
@@ -70,6 +70,8 @@ class AlgorithmsScreen(QWidget):
                 SIZES["subtitle_font_size"],
                 COLORS["subtitle_text"],
                 COLORS["label_text"],
+                title_alignment = Qt.AlignmentFlag.AlignLeft,
+                description_alignment = Qt.AlignmentFlag.AlignLeft,
                 widget = select_button
             )
             available_algorithms_layout.addWidget(make_card_widget)

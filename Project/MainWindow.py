@@ -4,10 +4,10 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QMainWindow,
     QStackedWidget,
-    QVBoxLayout,
     QWidget,
 )
 from Screens.AlgorithmsScreen import AlgorithmsScreen
+from Screens.ConfigurationScreen import ConfigurationScreen
 from Screens.DashboardScreen import DashboardScreen
 
 
@@ -30,6 +30,7 @@ class MainWindow(QMainWindow):
         # create instances of the screens
         self.dashboard_screen = DashboardScreen()
         self.algorithms_screen = AlgorithmsScreen()
+        self.configuration_screen = ConfigurationScreen()
         
     def create_navigation(self):
         self.navigation_panel , self.navigation_buttons = make_navigation_panel()
@@ -49,6 +50,7 @@ class MainWindow(QMainWindow):
         
         self.pages.addWidget(self.dashboard_screen)
         self.pages.addWidget(self.algorithms_screen)
+        self.pages.addWidget(self.configuration_screen)
         
         # main application layout
         central_widget = QWidget()
@@ -73,6 +75,10 @@ class MainWindow(QMainWindow):
         # navigation button signals
         self.navigation_buttons["Dashboard"].clicked.connect(
             lambda: self.change_page(self.dashboard_screen)
+        )
+        
+        self.navigation_buttons["Algorithms"].clicked.connect(
+            lambda: self.change_page(self.algorithms_screen)
         )
         
         self.algorithms_screen.algorithm_selected.connect(

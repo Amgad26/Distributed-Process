@@ -91,6 +91,7 @@ def make_navigation_panel():
             background_color = COLORS["sidebar_button"],
             text_color = COLORS["sidebar_text"],
             hover_color = COLORS["sidebar_button_hover"],
+            fill_the_space = True
         )
 
         vertical_layout.addWidget(button)
@@ -101,11 +102,12 @@ def make_navigation_panel():
 
     return vertical_panel, buttons
 
-def make_label(text, font_size , color, bold_type = "normal"):
+def make_label(text, font_size , color, bold_type = "normal", alignment = Qt.AlignmentFlag.AlignCenter):
     # bold_type can be "normal" or "bold" or "semi-bold"
+    # alignment can be Qt.AlignmentFlag.AlignCenter, Qt.AlignmentFlag.AlignLeft, or Qt.AlignmentFlag.AlignRight
     
     label = QLabel(text)
-    label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    label.setAlignment(alignment)
     label.setStyleSheet(f"font-size: {font_size}px; color: {color}; font-weight: {bold_type};")
     return label
 
@@ -114,6 +116,7 @@ def make_button(
     background_color = COLORS["button_background"],
     text_color = COLORS["button_text"],
     hover_color = None,
+    fill_the_space = False,
 ):
     """Create a reusable button. Colors can be overridden for navigation buttons."""
     if hover_color is None:
@@ -121,6 +124,8 @@ def make_button(
 
     button = QPushButton(text)
     button.setMinimumSize(SIZES["button_width"], SIZES["button_height"])
+    if not fill_the_space:
+        button.setMaximumSize(SIZES["button_width"], SIZES["button_height"])
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     button.setStyleSheet(f"""
         QPushButton {{
@@ -152,6 +157,8 @@ def make_card(
     description_font_size,
     title_color,
     description_color,
+    title_alignment = Qt.AlignmentFlag.AlignCenter,
+    description_alignment = Qt.AlignmentFlag.AlignCenter,
     widget = None,
 ):
     """Create a white dashboard card with a subtle border."""
@@ -171,10 +178,10 @@ def make_card(
     layout.setSpacing(8)
 
     title_label = make_label(
-        title, title_font_size, title_color, bold_type="bold"
+        title, title_font_size, title_color, bold_type = "bold" , alignment = title_alignment
     )
     description_label = make_label(
-        description, description_font_size, description_color, bold_type="bold"
+        description, description_font_size, description_color, bold_type = "bold", alignment = description_alignment
     )
     description_label.setWordWrap(True)
 
