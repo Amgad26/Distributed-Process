@@ -497,7 +497,7 @@ def clear_layout(layout):
             widget.deleteLater()
 
 
-def fill_parameter_grid(grid, parameters, store, columns=2):
+def fill_parameter_grid(grid, parameters, store, columns=3):
     """Place each parameter in the grid and save its input widget in `store` by name."""
     for i, parameter in enumerate(parameters):
         field, input_field = make_parameter_field(parameter)

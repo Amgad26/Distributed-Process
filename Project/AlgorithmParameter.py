@@ -1,13 +1,6 @@
 ALGORITHM_PARAMETERS = {
     "K-Means Clustering": [
         {
-            "name": "Number of points",
-            "type": "integer",
-            "default": 100000,
-            "minimum": 100,
-            "maximum": 1000000
-        },
-        {
             "name": "Number of clusters (K)",
             "type": "integer",
             "default": 5,
@@ -27,32 +20,11 @@ ALGORITHM_PARAMETERS = {
             "default": 42,
             "minimum": 0,
             "maximum": 1000000
-        },
-        {
-            "name": "Number of dimensions",
-            "type": "integer",
-            "default": 2,
-            "minimum": 1,
-            "maximum": 10
-        },
-        {
-            "name": "convergence tolerance",
-            "type": "float",
-            "default": 0.0001,
-            "minimum": 0.000001,
-            "maximum": 1.0,
-            "decimals": 6
         }
     ]
 }
 
 EXECUTION_PARAMETERS = [
-    {
-        "name": "Execution Mode",
-        "type": "combo",
-        "default": "Sequential",
-        "options": ["Sequential", "Multi-Core", "Distributed"],
-    },
     {
         "name": "Number of Workers",
         "type": "integer",

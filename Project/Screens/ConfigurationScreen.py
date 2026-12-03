@@ -1,3 +1,14 @@
+"""
+1) make back button ✓
+2) make generate dataset logic ✓
+3) ui adjustments on configuration screen ✓
+4) make upload dataset logic open file browser (take csv only) maybe make it as a dataframe and store it in a variable or numPy array ✓
+5) remove execution mode combo box ✓
+6) redesign the dashboard screen
+7) name the application "Distributed Algorithm" ✓
+8) choose an icon for the application ico. type file ✓
+"""
+import numpy as np
 from AlgorithmParameter import ALGORITHM_PARAMETERS, EXECUTION_PARAMETERS
 from GUIBuilder import (
     COLORS,
@@ -8,10 +19,19 @@ from GUIBuilder import (
     make_button,
     make_card,
     make_label,
+    make_spin_box,
     read_input_value,
 )
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import (
+    QDialog,
+    QFileDialog,
+    QGridLayout,
+    QHBoxLayout,
+    QMessageBox,
+    QVBoxLayout,
+    QWidget,
+)
 
 SEQUENTIAL, MULTI_CORE, DISTRIBUTED = EXECUTION_MODES
 
@@ -19,10 +39,13 @@ SEQUENTIAL, MULTI_CORE, DISTRIBUTED = EXECUTION_MODES
 class ConfigurationScreen(QWidget):
     # emitted when Start is clicked; carries the whole configuration dict
     experiment_started = pyqtSignal(dict)
+    back_button_clicked = pyqtSignal()
     
     def __init__(self):
         super().__init__()
         self.algorithm = None
+        self.dataset_path = None
+        self.dataset = None
         self.parameter_inputs = {}
         self.execution_inputs = {}
 
@@ -61,11 +84,16 @@ class ConfigurationScreen(QWidget):
             COLORS["primary"],
             COLORS["button_text"],
         )
+        
+        self.upload_button.clicked.connect(self.upload_dataset)
+        
         self.generate_button = make_button(
             "Generate Dataset",
             COLORS["primary"],
             COLORS["button_text"],
         )
+        
+        self.generate_button.clicked.connect(self.generate_dataset)
 
         self.dataset_buttons_layout = QHBoxLayout()
         self.dataset_buttons_layout.setContentsMargins(0, 0, 0, 0)
@@ -144,14 +172,11 @@ class ConfigurationScreen(QWidget):
         )
 
         fill_parameter_grid(self.execution_layout, EXECUTION_PARAMETERS, self.execution_inputs)
-        mode_input = self.execution_inputs["Execution Mode"]
-        mode_input.currentTextChanged.connect(self._update_execution_fields)
-        self._update_execution_fields(mode_input.currentText())
         
-        self.start_button_panel = QWidget()
-        self.start_button_layout = QVBoxLayout(self.start_button_panel)
-        self.start_button_layout.setContentsMargins(18, 4, 0, 0)
-        self.start_button_layout.setSpacing(10)
+        self.buttons_panel = QWidget()
+        self.buttons_layout = QHBoxLayout(self.buttons_panel)
+        self.buttons_layout.setContentsMargins(18, 4, 0, 0)
+        self.buttons_layout.setSpacing(10)
 
         self.start_button = make_button(
             "Start Experiment",
@@ -159,15 +184,26 @@ class ConfigurationScreen(QWidget):
             COLORS["button_text"],
         )
         
-        self.start_button_layout.addWidget(self.start_button)
-        self.start_button.clicked.connect(lambda: self.experiment_started.emit(self.get_experiment_config()))
-
+        self.back_button = make_button(
+            "Back",
+            COLORS["primary"],
+            COLORS["button_text"],
+        )
+        
+        self.buttons_layout.addWidget(self.start_button)
+        self.start_button.clicked.connect(self.on_next_clicked)
+        
+        self.buttons_layout.addWidget(self.back_button)
+        self.back_button.clicked.connect(lambda: self.back_button_clicked.emit())
+        
+        self.buttons_layout.addStretch()  # keep buttons on the left
+        
         # ---------- Assemble ----------
         self.configuration_layout.addWidget(self.title_panel)
         self.configuration_layout.addWidget(self.dataset_card)
         self.configuration_layout.addWidget(self.parameters_card)
         self.configuration_layout.addWidget(self.execution_card)
-        self.configuration_layout.addWidget(self.start_button_panel)
+        self.configuration_layout.addWidget(self.buttons_panel)
         self.configuration_layout.addStretch()
 
     def set_algorithm(self, algorithm):
@@ -179,17 +215,50 @@ class ConfigurationScreen(QWidget):
             ALGORITHM_PARAMETERS[self.algorithm],
             self.parameter_inputs,
         )
+        
+    def upload_dataset(self):
+        # we pass four arguments to getOpenFileName: parent, title, directory, filter
+        # this method return two things (file path, file filter)
+        self.dataset_path, _ = QFileDialog.getOpenFileName(self, "Select CSV File", "/", "CSV Files (*.csv)")
+        if not self.dataset_path:
+            return  
+        
+        self.dataset = np.loadtxt(self.dataset_path, delimiter=",", skiprows=1)
+        
+    def generate_dataset(self):
+        dialog = self.CustomDialog()
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            num_points = dialog.spin_box.value()
+            self.dataset = np.random.uniform(-100, 100, size=(num_points, 2))
+            
+    def show_message(self, title, message, icon=QMessageBox.Icon.Warning):
+        box = QMessageBox(self)
+        box.setWindowTitle(title)
+        box.setText(message)
+        box.setIcon(icon)
 
-    def _update_execution_fields(self, mode):
-        """Disable the settings that don't apply to the chosen execution mode."""
-        parallel = (mode != SEQUENTIAL)
-        distributed = (mode == DISTRIBUTED)
+        box.setStyleSheet(f"""
+            QMessageBox {{
+                background-color: {COLORS['background']};
+            }}
+            QLabel {{
+                color: {COLORS['label_text']};
+                font-size: {SIZES['label_font_size']}px;
+            }}
+        """)
 
-        for name in ("Number of Workers", "Chunk Size", "Task Scheduling", "Load Balancing"):
-            self.execution_inputs[name].setEnabled(parallel)
+        ok_button = make_button("OK")
+        box.addButton(ok_button, QMessageBox.ButtonRole.AcceptRole)
 
-        self.execution_inputs["Dask Fault Tolerance"].setEnabled(distributed)
-
+        box.exec()
+            
+    def on_next_clicked(self):
+        if self.dataset is None:
+            self.show_message("No Dataset", "Please generate or upload a dataset first.")
+            return
+        
+        self.experiment_started.emit(self.get_experiment_config())
+        
     def get_experiment_config(self):
         """Collect every current value, ready to pass to your runner."""
         return {
@@ -197,3 +266,35 @@ class ConfigurationScreen(QWidget):
             "parameters": {k: read_input_value(w) for k, w in self.parameter_inputs.items()},
             "execution": {k: read_input_value(w) for k, w in self.execution_inputs.items()},
         }
+        
+    class CustomDialog(QDialog):
+        def __init__(self):
+            super().__init__()
+            
+            self.setWindowTitle("Generate Dataset")
+            
+            self.setStyleSheet(f"""
+                QDialog {{
+                    background-color: {COLORS['background']};
+                }}
+            """)
+            
+            self.ok_button = make_button("OK" , fill_the_space = True)
+            self.ok_button.clicked.connect(self.accept)
+            self.ok_button.setDefault(True)
+            
+            self.dialog_layout = QVBoxLayout()
+            message = make_label(
+                "Choose the number of points to generate for the dataset.",
+                SIZES["label_font_size"],
+                COLORS["label_text"],
+                bold_type = "normal",
+                alignment = Qt.AlignmentFlag.AlignCenter,
+            )
+            
+            self.spin_box = make_spin_box(2 , 2 , 1000000)
+            self.dialog_layout.addWidget(message)
+            self.dialog_layout.addWidget(self.spin_box)
+            self.dialog_layout.addWidget(self.ok_button)
+            
+            self.setLayout(self.dialog_layout)

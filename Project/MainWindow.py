@@ -1,5 +1,6 @@
 from Engines.ExperimentRunner import experiment_start
 from GUIBuilder import COLORS, make_navigation_panel
+from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
     QApplication,
     QHBoxLayout,
@@ -16,12 +17,14 @@ from Screens.MonitoringScreen import MonitoringScreen
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Welcome to the Application")
+        self.setWindowTitle("Distributed Algorithm")
         
         screen = QApplication.primaryScreen().availableGeometry()  # type: ignore
         width = int(screen.width() * 0.6)
         height = int(screen.height() * 0.65)
         self.setMinimumSize(width, height)
+        
+        self.setWindowIcon(QIcon("Project/Rescources/Icons/Logo 2.ico"))
         
         self.create_screens()
         self.create_navigation()
@@ -91,6 +94,11 @@ class MainWindow(QMainWindow):
 
         # Start button (configuration screen) -> run the experiment and show the monitor
         self.configuration_screen.experiment_started.connect(self.start_experiment)
+        
+        # back button (configuration screen) -> return to the algorithms screen
+        self.configuration_screen.back_button_clicked.connect(
+            lambda: self.change_page(self.algorithms_screen)
+        )
 
         # Back button (monitoring screen) -> return to the configuration screen
         self.monitoring_screen.back_clicked.connect(
