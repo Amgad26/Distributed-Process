@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ParallelLab — UI Prototype</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --surface: #ffffff;
+    --surface-soft: #f8f9fd;
+    --sidebar: #15172b;
+    --sidebar-muted: #999bb4;
+    --text: #20233a;
+    --muted: #7d819b;
+    --line: #e9ebf3;
+    --primary: #6558e8;
+    --primary-dark: #5145d0;
+    --primary-soft: #efedff;
+    --teal: #13a892;
+    --teal-soft: #e7f8f4;
+    --orange: #e69a43;
+    --orange-soft: #fff4e7;
+    --red: #df6675;
+    --red-soft: #fff0f2;
+    --blue: #4e91df;
+    --blue-soft: #edf5ff;
+    --shadow: 0 8px 28px rgba(35, 39, 75, .055);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button, input, select { font: inherit; }
+  button { cursor: pointer; }
+  .app { min-height: 100vh; display: flex; }
+  .sidebar { width: 248px; background: var(--sidebar); color: #fff; padding: 26px 16px 18px; display: flex; flex-direction: column; flex-shrink: 0; }
+  .brand { display: flex; align-items: center; gap: 11px; padding: 0 12px 31px; }
+  .brand-mark { width: 37px; height: 37px; border-radius: 12px; background: linear-gradient(140deg,#877cff,#5c50dc); display: grid; place-items: center; font-size: 19px; box-shadow: 0 6px 16px #6558e855; }
+  .brand-name { font-size: 17px; font-weight: 750; letter-spacing: -.4px; }
+  .brand-sub { font-size: 10px; color: #a9abc4; margin-top: 2px; letter-spacing: 1.6px; text-transform: uppercase; }
+  .nav-label { color: #737690; padding: 0 13px; font-size: 10px; font-weight: 750; letter-spacing: 1.5px; margin: 7px 0 10px; }
+  .nav { display: flex; flex-direction: column; gap: 5px; }
+  .nav-btn { border: 0; background: transparent; color: var(--sidebar-muted); display: flex; align-items: center; width: 100%; gap: 13px; padding: 12px 13px; border-radius: 10px; text-align: left; font-size: 13px; font-weight: 560; transition: .18s ease; }
+  .nav-btn:hover { background: #ffffff0d; color: #fff; }
+  .nav-btn.active { background: #6558e82b; color: #fff; box-shadow: inset 3px 0 #8278ff; }
+  .nav-icon { width: 18px; text-align: center; font-size: 16px; opacity: .95; }
+  .sidebar-bottom { margin-top: auto; }
+  .help-card { background: #ffffff0c; border: 1px solid #ffffff14; border-radius: 13px; padding: 14px; margin: 0 4px 17px; }
+  .help-card strong { display: block; font-size: 12px; margin-bottom: 5px; }
+  .help-card p { color: #a6a8bf; font-size: 11px; line-height: 1.55; margin: 0 0 11px; }
+  .help-card button { background: #ffffff16; border: 0; color: #fff; padding: 7px 10px; border-radius: 7px; font-size: 11px; }
+  .profile { display: flex; align-items: center; gap: 10px; border-top: 1px solid #ffffff17; padding: 17px 8px 0; }
+  .avatar { height: 33px; width: 33px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg,#e5a96e,#c46d83); font-weight: 700; font-size: 12px; }
+  .profile-name { font-size: 12px; font-weight: 650; }
+  .profile-role { color: #9295b0; font-size: 10px; margin-top: 3px; }
+  .main { flex: 1; min-width: 0; }
+  .topbar { height: 76px; background: #ffffffd9; backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 38px; position: sticky; top: 0; z-index: 5; }
+  .crumb { color: var(--muted); font-size: 12px; }
+  .crumb b { color: var(--text); font-weight: 650; }
+  .top-actions { display: flex; align-items: center; gap: 14px; }
+  .search { background: var(--surface-soft); border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; width: 205px; color: var(--muted); font-size: 11px; display: flex; gap: 8px; align-items: center; }
+  .top-icon { height: 35px; width: 35px; border: 1px solid var(--line); background: #fff; border-radius: 10px; color: var(--muted); display: grid; place-items: center; }
+  .content { max-width: 1500px; padding: 32px 38px 48px; margin: 0 auto; }
+  .page { display: none; animation: rise .22s ease; }
+  .page.active { display: block; }
+  @keyframes rise { from { opacity: .45; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+  .page-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin-bottom: 25px; }
+  .eyebrow { color: var(--primary); font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.7px; margin-bottom: 9px; }
+  h1 { font-size: 26px; letter-spacing: -.8px; margin: 0; font-weight: 760; }
+  .page-description { color: var(--muted); font-size: 12px; margin: 8px 0 0; line-height: 1.6; }
+  .btn { border: 0; border-radius: 9px; padding: 10px 15px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: .16s; }
+  .btn-primary { color: #fff; background: var(--primary); box-shadow: 0 5px 13px #6558e82b; }
+  .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
+  .btn-secondary { background: #fff; border: 1px solid var(--line); color: #555a77; }
+  .btn-secondary:hover { border-color: #c9c4ff; color: var(--primary); }
+  .btn-danger { background: var(--red-soft); color: var(--red); }
+  .grid { display: grid; gap: 17px; }
+  .metric-grid { grid-template-columns: repeat(4,minmax(0,1fr)); margin-bottom: 19px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .metric { padding: 18px 19px; min-height: 122px; }
+  .metric-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .metric-label { color: var(--muted); font-size: 11px; font-weight: 600; }
+  .metric-icon { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 10px; font-size: 14px; }
+  .icon-purple { background: var(--primary-soft); color: var(--primary); }
+  .icon-teal { background: var(--teal-soft); color: var(--teal); }
+  .icon-orange { background: var(--orange-soft); color: var(--orange); }
+  .icon-blue { background: var(--blue-soft); color: var(--blue); }
+  .metric-value { font-size: 25px; font-weight: 760; letter-spacing: -.8px; }
+  .metric-note { color: #a0a3b6; font-size: 10px; margin-top: 4px; }
+  .dashboard-layout { grid-template-columns: minmax(0,1.65fr) minmax(270px,.9fr); align-items: start; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 0; }
+  .card-title { font-size: 13px; font-weight: 730; letter-spacing: -.15px; }
+  .card-subtitle { color: var(--muted); font-size: 10px; margin-top: 5px; }
+  .text-link { background: none; border: 0; color: var(--primary); font-size: 10px; font-weight: 700; }
+  .algorithm-shortcuts { display: grid; grid-template-columns: repeat(3,1fr); gap: 11px; padding: 17px 20px 20px; }
+  .shortcut { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #fff; cursor: pointer; transition: .18s; text-align: left; min-width: 0; }
+  .shortcut:hover { border-color: #c8c2ff; background: #fbfaff; transform: translateY(-2px); }
+  .shortcut-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; margin-bottom: 12px; font-size: 15px; }
+  .shortcut strong { display: block; font-size: 11px; margin-bottom: 5px; }
+  .shortcut span:last-child { display: block; color: var(--muted); font-size: 9px; line-height: 1.45; }
+  .table-wrap { overflow-x: auto; padding: 12px 19px 18px; }
+  table { border-collapse: collapse; width: 100%; white-space: nowrap; }
+  th { color: #989bb0; text-align: left; text-transform: uppercase; font-size: 9px; letter-spacing: .9px; font-weight: 750; padding: 11px 9px; border-bottom: 1px solid var(--line); }
+  td { padding: 13px 9px; border-bottom: 1px solid #f0f1f6; font-size: 10px; color: #626781; }
+  tr:last-child td { border-bottom: 0; }
+  td strong { color: var(--text); font-size: 10px; font-weight: 680; }
+  .status { display: inline-flex; align-items: center; gap: 5px; border-radius: 20px; padding: 5px 8px; font-size: 9px; font-weight: 750; }
+  .status::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .status-success { background: var(--teal-soft); color: #149a83; }
+  .status-running { background: var(--blue-soft); color: #4386d0; }
+  .status-failed { background: var(--red-soft); color: #d85d70; }
+  .system-card { padding: 18px 19px; }
+  .resource { margin-top: 20px; }
+  .resource:first-of-type { margin-top: 18px; }
+  .resource-top { display: flex; justify-content: space-between; color: #696d87; font-size: 10px; margin-bottom: 8px; }
+  .resource-top strong { color: var(--text); font-size: 10px; }
+  .track { height: 7px; background: #eff0f6; border-radius: 20px; overflow: hidden; }
+  .fill { height: 100%; border-radius: inherit; background: var(--primary); }
+  .fill.teal { background: var(--teal); }
+  .fill.orange { background: var(--orange); }
+  .system-foot { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 14px; margin-top: 22px; color: var(--muted); font-size: 9px; }
+  .algorithm-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .algorithm-card { padding: 20px; position: relative; transition: .18s; cursor: pointer; border: 1px solid var(--line); }
+  .algorithm-card:hover { transform: translateY(-3px); border-color: #c8c2ff; }
+  .algorithm-card.selected { border: 1.5px solid var(--primary); box-shadow: 0 0 0 3px #6558e812, var(--shadow); }
+  .algorithm-card .select-mark { position: absolute; right: 17px; top: 17px; width: 19px; height: 19px; border: 1px solid #dfe1eb; border-radius: 50%; display: grid; place-items: center; color: transparent; font-size: 11px; }
+  .algorithm-card.selected .select-mark { background: var(--primary); border-color: var(--primary); color: white; }
+  .algorithm-card h3 { font-size: 14px; margin: 13px 0 7px; }
+  .algorithm-card p { color: var(--muted); font-size: 10px; line-height: 1.6; min-height: 49px; margin: 0 0 14px; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { background: #f1f2f8; color: #71758f; border-radius: 6px; font-size: 9px; padding: 5px 7px; font-weight: 650; }
+  .algo-detail { margin-top: 18px; padding: 18px 20px; display: flex; justify-content: space-between; gap: 20px; align-items: center; }
+  .algo-detail p { color: var(--muted); font-size: 10px; line-height: 1.6; margin: 6px 0 0; max-width: 700px; }
+  .config-layout { grid-template-columns: minmax(0,1.5fr) minmax(280px,.8fr); align-items: start; }
+  .form-card { padding: 21px; }
+  .form-section + .form-section { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 21px; }
+  .form-section-title { font-size: 12px; font-weight: 750; margin: 0 0 5px; }
+  .form-section-help { color: var(--muted); font-size: 10px; margin: 0 0 17px; }
+  .form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px; }
+  .field label { display: block; color: #646984; font-size: 10px; font-weight: 700; margin-bottom: 7px; }
+  .field input, .field select { width: 100%; border: 1px solid #e5e7f0; background: #fff; border-radius: 8px; padding: 10px 11px; outline: none; color: var(--text); font-size: 11px; min-height: 38px; }
+  .field input:focus, .field select:focus { border-color: #a59dff; box-shadow: 0 0 0 3px #6558e811; }
+  .field small { color: #a0a3b5; font-size: 9px; display: block; margin-top: 5px; }
+  .mode-options { display: grid; grid-template-columns: repeat(3,1fr); gap: 9px; }
+  .mode-option { border: 1px solid var(--line); border-radius: 10px; padding: 12px 10px; display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+  .mode-option.selected { border-color: var(--primary); background: #faf9ff; }
+  .radio-dot { flex-shrink: 0; width: 13px; height: 13px; border: 1px solid #c9cada; border-radius: 50%; margin-top: 2px; }
+  .mode-option.selected .radio-dot { border: 4px solid var(--primary); }
+  .mode-option strong { display: block; font-size: 10px; }
+  .mode-option span { color: var(--muted); font-size: 9px; display: block; line-height: 1.4; margin-top: 4px; }
+  .toggle-row { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 0; }
+  .toggle-copy strong { display: block; font-size: 10px; }
+  .toggle-copy span { display: block; color: var(--muted); font-size: 9px; margin-top: 4px; }
+  .switch { width: 31px; height: 18px; background: #d9dbe7; border-radius: 15px; border: 0; padding: 2px; flex-shrink: 0; }
+  .switch::after { content: ""; display: block; width: 14px; height: 14px; background: #fff; border-radius: 50%; transition: .15s; }
+  .switch.on { background: var(--primary); }
+  .switch.on::after { transform: translateX(13px); }
+  .summary-card { padding: 19px; position: sticky; top: 94px; }
+  .summary-algo { display: flex; gap: 11px; align-items: center; padding: 14px 0 17px; border-bottom: 1px solid var(--line); }
+  .summary-algo strong { font-size: 11px; display: block; }
+  .summary-algo span { color: var(--muted); font-size: 9px; display: block; margin-top: 4px; }
+  .summary-list { padding: 14px 0 5px; }
+  .summary-line { display: flex; justify-content: space-between; gap: 10px; margin: 11px 0; color: var(--muted); font-size: 10px; }
+  .summary-line strong { color: var(--text); font-size: 10px; }
+  .summary-card .btn { width: 100%; margin-top: 15px; }
+  .notice { background: var(--blue-soft); border-radius: 9px; color: #6486b4; font-size: 9px; line-height: 1.5; padding: 11px; margin-top: 14px; }
+  .monitor-banner { padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; }
+  .live-label { display: flex; align-items: center; gap: 7px; color: var(--teal); font-size: 9px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+  .live-dot { height: 7px; width: 7px; background: var(--teal); border-radius: 50%; box-shadow: 0 0 0 4px #13a89218; }
+  .monitor-banner h2 { font-size: 14px; margin: 7px 0 4px; }
+  .monitor-banner p { color: var(--muted); font-size: 10px; margin: 0; }
+  .monitor-stats { grid-template-columns: repeat(4,minmax(0,1fr)); margin-bottom: 17px; }
+  .small-stat { padding: 15px 17px; }
+  .small-stat span { display: block; color: var(--muted); font-size: 9px; margin-bottom: 8px; }
+  .small-stat strong { font-size: 20px; letter-spacing: -.5px; }
+  .monitor-layout { grid-template-columns: minmax(0,1.35fr) minmax(270px,.8fr); align-items: start; }
+  .progress-card { padding: 19px 20px; }
+  .progress-big { display: flex; justify-content: space-between; align-items: end; margin: 20px 0 10px; }
+  .progress-big strong { font-size: 30px; letter-spacing: -1px; }
+  .progress-big span { color: var(--muted); font-size: 10px; }
+  .worker-list { padding: 12px 20px 18px; }
+  .worker { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 11px 0; border-bottom: 1px solid #f0f1f6; }
+  .worker:last-child { border: 0; }
+  .worker-icon { width: 25px; height: 25px; background: var(--primary-soft); color: var(--primary); border-radius: 7px; display: grid; place-items: center; font-size: 10px; }
+  .worker strong { font-size: 10px; display: block; }
+  .worker span { color: var(--muted); font-size: 9px; display: block; margin-top: 4px; }
+  .worker-value { color: var(--text) !important; font-weight: 700; font-size: 10px !important; }
+  .comparison-controls { display: flex; gap: 9px; align-items: center; }
+  .comparison-controls select { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 9px 10px; color: #676b85; font-size: 10px; }
+  .chart-grid { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; }
+  .chart-card { padding: 18px 20px 20px; min-height: 258px; }
+  .chart-area { height: 160px; display: flex; align-items: end; gap: 21px; padding: 18px 15px 0; border-bottom: 1px solid var(--line); margin-top: 13px; position: relative; background: repeating-linear-gradient(to bottom,transparent 0,transparent 38px,#f0f1f6 39px); }
+  .bar-group { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 8px; z-index: 1; }
+  .bar { width: min(43px,75%); border-radius: 6px 6px 0 0; position: relative; min-height: 4px; }
+  .bar.purple { background: linear-gradient(180deg,#958cff,#6558e8); }
+  .bar.teal { background: linear-gradient(180deg,#66d2bd,#17aa92); }
+  .bar.blue { background: linear-gradient(180deg,#8fc1f5,#4c91df); }
+  .bar.orange { background: linear-gradient(180deg,#f5c17e,#e69a43); }
+  .bar-group small { color: var(--muted); font-size: 9px; white-space: nowrap; }
+  .legend { display: flex; gap: 15px; flex-wrap: wrap; margin-top: 13px; }
+  .legend span { display: flex; align-items: center; gap: 6px; font-size: 9px; color: var(--muted); }
+  .legend i { width: 7px; height: 7px; border-radius: 2px; display: inline-block; }
+  .mini-bars { padding: 18px 0 0; }
+  .mini-bar-row { display: grid; grid-template-columns: 76px 1fr 35px; align-items: center; gap: 10px; margin: 14px 0; font-size: 9px; color: var(--muted); }
+  .mini-bar-row strong { color: var(--text); text-align: right; font-size: 9px; }
+  .history-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .history-filters { display: flex; gap: 8px; }
+  .history-filters input, .history-filters select { border: 1px solid var(--line); background: #fff; padding: 9px 11px; border-radius: 8px; color: #666a84; font-size: 10px; }
+  .history-card { overflow: hidden; }
+  .history-card .table-wrap { padding-top: 7px; }
+  .checkbox { accent-color: var(--primary); width: 13px; height: 13px; vertical-align: middle; }
+  .row-actions { border: 0; background: transparent; color: #999cb0; font-size: 17px; }
+  .history-footer { border-top: 1px solid var(--line); padding: 13px 19px; color: var(--muted); font-size: 9px; display: flex; justify-content: space-between; }
+  .pagination { display: flex; gap: 5px; }
+  .pagination button { border: 1px solid var(--line); background: #fff; color: #777b94; border-radius: 6px; width: 25px; height: 24px; font-size: 9px; }
+  .pagination button.current { color: var(--primary); border-color: #d3ceff; background: var(--primary-soft); }
+  .toast { position: fixed; right: 25px; bottom: 25px; background: #22243a; color: #fff; padding: 12px 16px; border-radius: 10px; box-shadow: var(--shadow); font-size: 11px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s; z-index: 20; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .muted-note { color: #a0a3b6; font-size: 9px; }
+  @media (max-width: 1100px) {
+    .sidebar { width: 210px; }
+    .content { padding: 27px 24px 40px; }
+    .topbar { padding: 0 24px; }
+    .metric-grid { grid-template-columns: repeat(2,1fr); }
+    .algorithm-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 780px) {
+    .app { display: block; }
+    .sidebar { width: 100%; padding: 13px; }
+    .brand { padding: 0 8px 12px; }
+    .nav-label, .sidebar-bottom { display: none; }
+    .nav { flex-direction: row; overflow-x: auto; }
+    .nav-btn { width: auto; white-space: nowrap; padding: 9px 11px; }
+    .topbar { height: 58px; padding: 0 16px; }
+    .search { display: none; }
+    .content { padding: 23px 15px 35px; }
+    .dashboard-layout, .config-layout, .monitor-layout, .chart-grid { grid-template-columns: 1fr; }
+    .algorithm-shortcuts { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+    .mode-options { grid-template-columns: 1fr; }
+    .summary-card { position: static; }
+    .page-heading { flex-direction: column; }
+    .history-toolbar { flex-direction: column; align-items: stretch; }
+    .history-filters { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">⌁</div><div><div class="brand-name">ParallelLab</div><div class="brand-sub">Experiment studio</div></div></div>
+    <div class="nav-label">WORKSPACE</div>
+    <nav class="nav" aria-label="Main navigation">
+      <button class="nav-btn active" data-page="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
+      <button class="nav-btn" data-page="algorithms"><span class="nav-icon">◈</span>Algorithms</button>
+      <button class="nav-btn" data-page="configuration"><span class="nav-icon">⚙</span>Configuration</button>
+      <button class="nav-btn" data-page="monitor"><span class="nav-icon">◉</span>Live monitor</button>
+      <button class="nav-btn" data-page="comparison"><span class="nav-icon">▥</span>Performance</button>
+      <button class="nav-btn" data-page="history"><span class="nav-icon">◷</span>Experiment history</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="help-card"><strong>Need a hand?</strong><p>Explore the experiment workflow and learn how to compare execution modes.</p><button onclick="showToast('Help guide is a placeholder in this prototype.')">Open quick guide ↗</button></div>
+      <div class="profile"><div class="avatar">AM</div><div><div class="profile-name">Project Workspace</div><div class="profile-role">Local environment</div></div></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="crumb">Workspace <span style="padding:0 7px;color:#c3c5d2">/</span> <b id="crumb-name">Dashboard</b></div>
+      <div class="top-actions"><div class="search"><span>⌕</span><span>Search experiments...</span><span style="margin-left:auto;color:#b3b5c5">⌘ K</span></div><button class="top-icon" onclick="showToast('No new notifications.')" aria-label="Notifications">♧</button><div class="avatar" style="width:31px;height:31px">AM</div></div>
+    </header>
+
+    <div class="content">
+      <!-- SCREEN 1: DASHBOARD -->
+      <section class="page active" id="page-dashboard">
+        <div class="page-heading"><div><div class="eyebrow">Workspace overview</div><h1>Good evening, team 👋</h1><p class="page-description">Your distributed computing workspace at a glance.</p></div><button class="btn btn-primary" onclick="goTo('configuration')">＋ New experiment</button></div>
+        <div class="grid metric-grid">
+          <div class="card metric"><div class="metric-top"><span class="metric-label">Available CPU cores</span><span class="metric-icon icon-purple">▦</span></div><div class="metric-value">12</div><div class="metric-note">Logical processors detected · demo value</div></div>
+          <div class="card metric"><div class="metric-top"><span class="metric-label">System memory</span><span class="metric-icon icon-teal">▤</span></div><div class="metric-value">31.8 GB</div><div class="metric-note">Total installed RAM · demo value</div></div>
+          <div class="card metric"><div class="metric-top"><span class="metric-label">Active workers</span><span class="metric-icon icon-orange">⠿</span></div><div class="metric-value">0 <small style="font-size:11px;color:#9a9db0;font-weight:550">/ 8</small></div><div class="metric-note">No experiment is running</div></div>
+          <div class="card metric"><div class="metric-top"><span class="metric-label">Saved experiments</span><span class="metric-icon icon-blue">▣</span></div><div class="metric-value">18</div><div class="metric-note">Across all algorithms · demo value</div></div>
+        </div>
+        <div class="grid dashboard-layout">
+          <div class="grid" style="gap:17px;min-width:0">
+            <div class="card">
+              <div class="card-head"><div><div class="card-title">Start with an algorithm</div><div class="card-subtitle">Choose a workload to configure a new experiment</div></div><button class="text-link" onclick="goTo('algorithms')">View all algorithms →</button></div>
+              <div class="algorithm-shortcuts">
+                <button class="shortcut" onclick="selectAlgorithm('kmeans');goTo('configuration')"><span class="shortcut-icon icon-purple">◉</span><strong>K-Means clustering</strong><span>Group large numerical datasets into clusters.</span></button>
+                <button class="shortcut" onclick="selectAlgorithm('graph');goTo('configuration')"><span class="shortcut-icon icon-blue">⌘</span><strong>Graph processing</strong><span>Analyze networks, paths, and node importance.</span></button>
+                <button class="shortcut" onclick="selectAlgorithm('montecarlo');goTo('configuration')"><span class="shortcut-icon icon-orange">∿</span><strong>Monte Carlo</strong><span>Run financial simulations and estimate risk.</span></button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><div><div class="card-title">Recent experiments</div><div class="card-subtitle">A quick look at your latest runs</div></div><button class="text-link" onclick="goTo('history')">Open history →</button></div>
+              <div class="table-wrap"><table><thead><tr><th>Experiment</th><th>Algorithm</th><th>Execution mode</th><th>Duration</th><th>Status</th></tr></thead><tbody>
+                <tr><td><strong>K-Means · 100K points</strong></td><td>K-Means</td><td>Multi-core</td><td>8.42 s</td><td><span class="status status-success">Completed</span></td></tr>
+                <tr><td><strong>Portfolio risk · 1M runs</strong></td><td>Monte Carlo</td><td>Distributed</td><td>12.18 s</td><td><span class="status status-success">Completed</span></td></tr>
+                <tr><td><strong>City network · 25K nodes</strong></td><td>Graph</td><td>Sequential</td><td>—</td><td><span class="status status-failed">Failed</span></td></tr>
+              </tbody></table></div>
+            </div>
+          </div>
+          <div class="card system-card">
+            <div class="card-title">System snapshot</div><div class="card-subtitle">Resource usage · illustrative values</div>
+            <div class="resource"><div class="resource-top"><span>CPU utilization</span><strong>28%</strong></div><div class="track"><div class="fill" style="width:28%"></div></div></div>
+            <div class="resource"><div class="resource-top"><span>Memory consumption</span><strong>46%</strong></div><div class="track"><div class="fill teal" style="width:46%"></div></div></div>
+            <div class="resource"><div class="resource-top"><span>Disk usage</span><strong>62%</strong></div><div class="track"><div class="fill orange" style="width:62%"></div></div></div>
+            <div class="system-foot"><span>Local machine</span><span>Sample UI data</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: ALGORITHM SELECTION -->
+      <section class="page" id="page-algorithms">
+        <div class="page-heading"><div><div class="eyebrow">Step 01 · Workload</div><h1>Choose an algorithm</h1><p class="page-description">Select one of the computational problems supported by ParallelLab.</p></div><button class="btn btn-primary" onclick="goTo('configuration')">Continue to configuration →</button></div>
+        <div class="grid algorithm-grid">
+          <article class="card algorithm-card selected" data-algorithm="kmeans" onclick="selectAlgorithm('kmeans')"><span class="select-mark">✓</span><span class="shortcut-icon icon-purple" style="width:39px;height:39px;font-size:18px">◉</span><h3>K-Means Clustering</h3><p>Partition a large collection of numerical points into K clusters by iteratively assigning points and updating cluster centers.</p><div class="tag-row"><span class="tag">Numerical data</span><span class="tag">Iterative</span><span class="tag">10K–1M points</span></div></article>
+          <article class="card algorithm-card" data-algorithm="graph" onclick="selectAlgorithm('graph')"><span class="select-mark">✓</span><span class="shortcut-icon icon-blue" style="width:39px;height:39px;font-size:18px">⌘</span><h3>Graph Processing</h3><p>Analyze large networks using breadth-first search, shortest paths, PageRank, and degree centrality.</p><div class="tag-row"><span class="tag">Network data</span><span class="tag">BFS</span><span class="tag">PageRank</span></div></article>
+          <article class="card algorithm-card" data-algorithm="montecarlo" onclick="selectAlgorithm('montecarlo')"><span class="select-mark">✓</span><span class="shortcut-icon icon-orange" style="width:39px;height:39px;font-size:18px">∿</span><h3>Monte Carlo Simulation</h3><p>Simulate financial investment scenarios to estimate average return, loss probability, Value at Risk, and worst-case outcomes.</p><div class="tag-row"><span class="tag">Financial risk</span><span class="tag">Randomized</span><span class="tag">100K–10M runs</span></div></article>
+        </div>
+        <div class="card algo-detail"><div><div class="card-title" id="selected-algo-title">K-Means Clustering selected</div><p id="selected-algo-description">The workload repeatedly assigns each point to its nearest cluster center, then recalculates centers until convergence or the iteration limit is reached. The same dataset can be tested in sequential, multi-core, and distributed modes.</p></div><button class="btn btn-primary" onclick="goTo('configuration')">Configure this algorithm →</button></div>
+      </section>
+
+      <!-- SCREEN 3: CONFIGURATION -->
+      <section class="page" id="page-configuration">
+        <div class="page-heading"><div><div class="eyebrow">Step 02 · Experiment setup</div><h1>Configure your experiment</h1><p class="page-description">Set the workload, execution mode, and scheduling options before running.</p></div><button class="btn btn-secondary" onclick="goTo('algorithms')">← Change algorithm</button></div>
+        <div class="grid config-layout">
+          <div class="card form-card">
+            <div class="form-section"><h3 class="form-section-title">Workload settings</h3><p class="form-section-help">Choose the input size and algorithm-specific parameters.</p>
+              <div class="form-grid">
+                <div class="field"><label for="algorithm-select">Algorithm</label><select id="algorithm-select" onchange="selectAlgorithm(this.value)"><option value="kmeans">K-Means Clustering</option><option value="graph">Graph Processing</option><option value="montecarlo">Monte Carlo Simulation</option></select></div>
+                <div class="field"><label for="dataset-size">Dataset size</label><select id="dataset-size"><option>10,000</option><option selected>100,000</option><option>1,000,000</option><option>10,000,000</option></select></div>
+                <div class="field" id="specific-field"><label for="specific-value" id="specific-label">Number of clusters (K)</label><input id="specific-value" type="number" value="5" min="2" max="1000" /><small id="specific-help">How many clusters should K-Means create?</small></div>
+                <div class="field"><label for="repetitions">Repetitions</label><input id="repetitions" type="number" value="3" min="1" max="100" /><small>Repeat the same experiment for a fair comparison.</small></div>
+                <div class="field"><label for="seed">Random seed</label><input id="seed" type="number" value="42" min="0" /><small>Use the same seed to reproduce randomized data.</small></div>
+                <div class="field"><label for="dataset-source">Dataset source</label><select id="dataset-source"><option>Generate synthetic dataset</option><option>Upload dataset file…</option></select><small>Upload support will be connected to the Python backend.</small></div>
+              </div>
+            </div>
+            <div class="form-section"><h3 class="form-section-title">Execution mode</h3><p class="form-section-help">Choose how the workload will be executed.</p>
+              <div class="mode-options">
+                <div class="mode-option" data-mode="sequential" onclick="selectMode('sequential')"><i class="radio-dot"></i><div><strong>Sequential</strong><span>One process · baseline</span></div></div>
+                <div class="mode-option selected" data-mode="multicore" onclick="selectMode('multicore')"><i class="radio-dot"></i><div><strong>Multi-core</strong><span>Python multiprocessing</span></div></div>
+                <div class="mode-option" data-mode="distributed" onclick="selectMode('distributed')"><i class="radio-dot"></i><div><strong>Distributed</strong><span>Dask Distributed</span></div></div>
+              </div>
+              <div class="form-grid" style="margin-top:16px">
+                <div class="field"><label for="workers">Number of workers</label><input id="workers" type="number" min="1" max="64" value="4" /><small>Used by multi-core and distributed modes.</small></div>
+                <div class="field"><label for="chunk-size">Chunk size</label><select id="chunk-size"><option>100</option><option>1,000</option><option selected>10,000</option><option>50,000</option></select><small>Number of items assigned to each task.</small></div>
+              </div>
+            </div>
+            <div class="form-section"><h3 class="form-section-title">Scheduling & reliability</h3><p class="form-section-help">Optional controls for the advanced project experiments.</p>
+              <div class="toggle-row"><div class="toggle-copy"><strong>Dynamic task scheduling</strong><span>Assign new tasks as workers become available.</span></div><button class="switch on" aria-label="Toggle dynamic scheduling" onclick="this.classList.toggle('on')"></button></div>
+              <div class="toggle-row"><div class="toggle-copy"><strong>Enable load balancing</strong><span>Redistribute work when worker utilization becomes uneven.</span></div><button class="switch on" aria-label="Toggle load balancing" onclick="this.classList.toggle('on')"></button></div>
+              <div class="toggle-row"><div class="toggle-copy"><strong>Retry failed tasks</strong><span>Attempt to reschedule unfinished tasks after a worker failure.</span></div><button class="switch" aria-label="Toggle task retries" onclick="this.classList.toggle('on')"></button></div>
+            </div>
+          </div>
+          <aside class="card summary-card">
+            <div class="card-title">Experiment summary</div><div class="card-subtitle">Review your setup before launch</div>
+            <div class="summary-algo"><span class="shortcut-icon icon-purple" id="summary-icon">◉</span><div><strong id="summary-algorithm">K-Means Clustering</strong><span>Selected workload</span></div></div>
+            <div class="summary-list">
+              <div class="summary-line"><span>Dataset size</span><strong id="summary-size">100,000</strong></div>
+              <div class="summary-line"><span>Execution mode</span><strong id="summary-mode">Multi-core</strong></div>
+              <div class="summary-line"><span>Workers</span><strong id="summary-workers">4</strong></div>
+              <div class="summary-line"><span>Chunk size</span><strong id="summary-chunk">10,000</strong></div>
+              <div class="summary-line"><span>Repetitions</span><strong id="summary-reps">3</strong></div>
+            </div>
+            <button class="btn btn-primary" onclick="startDemo()">▶  Start experiment</button>
+            <div class="notice">This is a visual prototype. The launch action simulates progress only; connect it to your computation engine in the PyQt application.</div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- SCREEN 4: MONITORING -->
+      <section class="page" id="page-monitor">
+        <div class="page-heading"><div><div class="eyebrow">Experiment runtime</div><h1>Execution monitor</h1><p class="page-description">Track progress, worker activity, and system resources while a workload runs.</p></div><div style="display:flex;gap:8px"><button class="btn btn-secondary" onclick="showToast('Pause control will be connected to the execution engine.')">Ⅱ Pause</button><button class="btn btn-danger" onclick="stopDemo()">■ Stop run</button></div></div>
+        <div class="card monitor-banner"><div><div class="live-label"><i class="live-dot"></i><span id="run-state">RUNNING · DEMO</span></div><h2 id="monitor-run-name">K-Means · 100,000 points</h2><p id="monitor-run-details">Multi-core processing <span style="padding:0 6px">·</span> 4 workers <span style="padding:0 6px">·</span> Chunk size 10,000</p></div><div style="text-align:right"><div class="muted-note">ELAPSED TIME</div><div style="font-size:21px;font-weight:750;margin-top:5px" id="elapsed">00:08.42</div></div></div>
+        <div class="grid monitor-stats">
+          <div class="card small-stat"><span>Completed tasks</span><strong id="completed-tasks">68</strong></div><div class="card small-stat"><span>Failed tasks</span><strong id="failed-tasks" style="color:var(--red)">0</strong></div><div class="card small-stat"><span>Active workers</span><strong id="active-workers">4 <small style="font-size:10px;color:#9a9db0">/ 4</small></strong></div><div class="card small-stat"><span>Progress</span><strong id="progress-label" style="color:var(--primary)">68%</strong></div>
+        </div>
+        <div class="grid monitor-layout">
+          <div class="grid" style="gap:17px">
+            <div class="card progress-card"><div class="card-title">Task completion</div><div class="card-subtitle">Overall progress for the current experiment</div><div class="progress-big"><strong id="progress-big">68%</strong><span id="task-count">68 of 100 tasks completed</span></div><div class="track" style="height:10px"><div class="fill" id="main-progress" style="width:68%;transition:width .35s"></div></div><div style="display:flex;justify-content:space-between;margin-top:10px;color:var(--muted);font-size:9px"><span>Started 14:32:08</span><span id="estimated-state">Simulation in progress</span></div></div>
+            <div class="card"><div class="card-head"><div><div class="card-title">Worker activity</div><div class="card-subtitle">Current workload distribution by worker</div></div><span class="status status-running">4 workers active</span></div><div class="worker-list" id="worker-list">
+              <div class="worker"><div class="worker-icon">W1</div><div><strong>Worker 01</strong><span>Processing chunk 68 · CPU 76%</span></div><span class="worker-value">76%</span></div>
+              <div class="worker"><div class="worker-icon">W2</div><div><strong>Worker 02</strong><span>Processing chunk 69 · CPU 64%</span></div><span class="worker-value">64%</span></div>
+              <div class="worker"><div class="worker-icon">W3</div><div><strong>Worker 03</strong><span>Processing chunk 70 · CPU 82%</span></div><span class="worker-value">82%</span></div>
+              <div class="worker"><div class="worker-icon">W4</div><div><strong>Worker 04</strong><span>Waiting for next task · CPU 21%</span></div><span class="worker-value">21%</span></div>
+            </div></div>
+          </div>
+          <div class="card system-card"><div class="card-title">Resource monitoring</div><div class="card-subtitle">Live system metrics · demo values</div>
+            <div class="resource"><div class="resource-top"><span>CPU utilization</span><strong id="cpu-value">72%</strong></div><div class="track"><div class="fill" id="cpu-fill" style="width:72%"></div></div></div>
+            <div class="resource"><div class="resource-top"><span>RAM utilization</span><strong id="ram-value">54%</strong></div><div class="track"><div class="fill teal" id="ram-fill" style="width:54%"></div></div></div>
+            <div class="resource"><div class="resource-top"><span>Worker utilization</span><strong id="worker-util-value">81%</strong></div><div class="track"><div class="fill orange" id="worker-util-fill" style="width:81%"></div></div></div>
+            <div class="system-foot"><span>Metrics refresh with demo</span><span>Sample data</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 5: PERFORMANCE COMPARISON -->
+      <section class="page" id="page-comparison">
+        <div class="page-heading"><div><div class="eyebrow">Analyze results</div><h1>Performance comparison</h1><p class="page-description">Compare sequential, multi-core, and distributed execution across key metrics.</p></div><div class="comparison-controls"><select aria-label="Algorithm filter"><option>All algorithms</option><option>K-Means</option><option>Graph processing</option><option>Monte Carlo</option></select><button class="btn btn-secondary" onclick="showToast('Chart export will be connected to the reporting module.')">↓ Export charts</button></div></div>
+        <div class="grid metric-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          <div class="card metric"><div class="metric-top"><span class="metric-label">Best execution time</span><span class="metric-icon icon-teal">◷</span></div><div class="metric-value">8.42 s</div><div class="metric-note">Multi-core · sample result</div></div>
+          <div class="card metric"><div class="metric-top"><span class="metric-label">Maximum speedup</span><span class="metric-icon icon-purple">↗</span></div><div class="metric-value">3.8×</div><div class="metric-note">Compared to sequential baseline</div></div>
+          <div class="card metric"><div class="metric-top"><span class="metric-label">Parallel efficiency</span><span class="metric-icon icon-blue">％</span></div><div class="metric-value">95%</div><div class="metric-note">For the selected sample run</div></div>
+        </div>
+        <div class="grid chart-grid">
+          <div class="card chart-card"><div class="card-title">Execution time</div><div class="card-subtitle">Lower is better · seconds</div><div class="chart-area">
+            <div class="bar-group"><div class="bar purple" style="height:100%"></div><small>Sequential</small></div><div class="bar-group"><div class="bar teal" style="height:26%"></div><small>Multi-core</small></div><div class="bar-group"><div class="bar blue" style="height:34%"></div><small>Distributed</small></div>
+          </div><div class="legend"><span><i style="background:#8075f1"></i>Sequential · 32.1 s</span><span><i style="background:#37bda7"></i>Multi-core · 8.42 s</span><span><i style="background:#6aa8e8"></i>Distributed · 10.9 s</span></div></div>
+          <div class="card chart-card"><div class="card-title">Speedup</div><div class="card-subtitle">Relative to sequential execution · higher is better</div><div class="chart-area">
+            <div class="bar-group"><div class="bar purple" style="height:26%"></div><small>Sequential</small></div><div class="bar-group"><div class="bar teal" style="height:100%"></div><small>Multi-core</small></div><div class="bar-group"><div class="bar blue" style="height:77%"></div><small>Distributed</small></div>
+          </div><div class="legend"><span><i style="background:#8075f1"></i>1.0×</span><span><i style="background:#37bda7"></i>3.8×</span><span><i style="background:#6aa8e8"></i>2.9×</span></div></div>
+          <div class="card chart-card"><div class="card-title">Parallel efficiency</div><div class="card-subtitle">Efficiency percentage by execution mode</div><div class="mini-bars"><div class="mini-bar-row"><span>Sequential</span><div class="track"><div class="fill" style="width:100%"></div></div><strong>100%</strong></div><div class="mini-bar-row"><span>Multi-core</span><div class="track"><div class="fill teal" style="width:95%"></div></div><strong>95%</strong></div><div class="mini-bar-row"><span>Distributed</span><div class="track"><div class="fill" style="width:72%;background:var(--blue)"></div></div><strong>72%</strong></div></div><div class="muted-note" style="margin-top:23px">Efficiency = speedup ÷ worker count × 100</div></div>
+          <div class="card chart-card"><div class="card-title">Memory consumption</div><div class="card-subtitle">Peak memory used · GB</div><div class="chart-area">
+            <div class="bar-group"><div class="bar purple" style="height:42%"></div><small>Sequential</small></div><div class="bar-group"><div class="bar teal" style="height:69%"></div><small>Multi-core</small></div><div class="bar-group"><div class="bar blue" style="height:100%"></div><small>Distributed</small></div>
+          </div><div class="legend"><span><i style="background:#8075f1"></i>1.2 GB</span><span><i style="background:#37bda7"></i>2.0 GB</span><span><i style="background:#6aa8e8"></i>2.9 GB</span></div></div>
+          <div class="card chart-card"><div class="card-title">Worker utilization</div><div class="card-subtitle">Average worker activity during execution</div><div class="mini-bars"><div class="mini-bar-row"><span>Worker 01</span><div class="track"><div class="fill" style="width:91%"></div></div><strong>91%</strong></div><div class="mini-bar-row"><span>Worker 02</span><div class="track"><div class="fill teal" style="width:86%"></div></div><strong>86%</strong></div><div class="mini-bar-row"><span>Worker 03</span><div class="track"><div class="fill" style="width:79%;background:var(--blue)"></div></div><strong>79%</strong></div><div class="mini-bar-row"><span>Worker 04</span><div class="track"><div class="fill orange" style="width:88%"></div></div><strong>88%</strong></div></div></div>
+          <div class="card chart-card"><div class="card-title">Scalability snapshot</div><div class="card-subtitle">Illustrative runtime as worker count increases</div><div class="mini-bars"><div class="mini-bar-row"><span>1 worker</span><div class="track"><div class="fill" style="width:100%"></div></div><strong>32.1 s</strong></div><div class="mini-bar-row"><span>2 workers</span><div class="track"><div class="fill teal" style="width:59%"></div></div><strong>18.9 s</strong></div><div class="mini-bar-row"><span>4 workers</span><div class="track"><div class="fill" style="width:26%;background:var(--blue)"></div></div><strong>8.42 s</strong></div><div class="mini-bar-row"><span>8 workers</span><div class="track"><div class="fill orange" style="width:19%"></div></div><strong>6.1 s</strong></div></div></div>
+        </div>
+        <p class="muted-note" style="margin-top:14px">All chart values shown here are sample UI data, not measured results. Replace them with values returned by your performance engine.</p>
+      </section>
+
+      <!-- SCREEN 6: HISTORY -->
+      <section class="page" id="page-history">
+        <div class="page-heading"><div><div class="eyebrow">Saved work</div><h1>Experiment history</h1><p class="page-description">Review previous runs, compare experiments, and export reports.</p></div><button class="btn btn-primary" onclick="goTo('configuration')">＋ New experiment</button></div>
+        <div class="history-toolbar"><div class="history-filters"><input id="history-search" type="search" placeholder="Search experiments…" oninput="filterHistory()"/><select id="history-status" onchange="filterHistory()"><option value="all">All statuses</option><option value="Completed">Completed</option><option value="Failed">Failed</option></select><select aria-label="Algorithm filter"><option>All algorithms</option><option>K-Means</option><option>Graph</option><option>Monte Carlo</option></select></div><div style="display:flex;gap:8px"><button class="btn btn-secondary" onclick="exportCSV()">↓ Export CSV</button><button class="btn btn-secondary" onclick="window.print()">▤ PDF report</button></div></div>
+        <div class="card history-card"><div class="card-head"><div><div class="card-title">All experiments</div><div class="card-subtitle">Select two or more runs to compare their results</div></div><button class="btn btn-secondary" style="padding:8px 11px" onclick="compareSelected()">Compare selected</button></div>
+          <div class="table-wrap"><table id="history-table"><thead><tr><th><input class="checkbox" type="checkbox" aria-label="Select all" onchange="selectAllRows(this)"></th><th>Experiment name</th><th>Algorithm</th><th>Execution mode</th><th>Dataset size</th><th>Duration</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>
+            <tr data-status="Completed"><td><input class="checkbox row-check" type="checkbox"></td><td><strong>K-Means · 100K points</strong></td><td>K-Means</td><td>Multi-core</td><td>100,000</td><td>8.42 s</td><td>Nov 27, 2026</td><td><span class="status status-success">Completed</span></td><td><button class="row-actions" onclick="showToast('Experiment details panel is a future integration.')">···</button></td></tr>
+            <tr data-status="Completed"><td><input class="checkbox row-check" type="checkbox"></td><td><strong>Portfolio risk · 1M runs</strong></td><td>Monte Carlo</td><td>Distributed</td><td>1,000,000</td><td>12.18 s</td><td>Nov 26, 2026</td><td><span class="status status-success">Completed</span></td><td><button class="row-actions" onclick="showToast('Experiment details panel is a future integration.')">···</button></td></tr>
+            <tr data-status="Failed"><td><input class="checkbox row-check" type="checkbox"></td><td><strong>City network · 25K nodes</strong></td><td>Graph</td><td>Sequential</td><td>25,000</td><td>—</td><td>Nov 25, 2026</td><td><span class="status status-failed">Failed</span></td><td><button class="row-actions" onclick="showToast('Failure details will be available from run logs.')">···</button></td></tr>
+            <tr data-status="Completed"><td><input class="checkbox row-check" type="checkbox"></td><td><strong>K-Means · 1M points</strong></td><td>K-Means</td><td>Distributed</td><td>1,000,000</td><td>19.65 s</td><td>Nov 24, 2026</td><td><span class="status status-success">Completed</span></td><td><button class="row-actions" onclick="showToast('Experiment details panel is a future integration.')">···</button></td></tr>
+            <tr data-status="Completed"><td><input class="checkbox row-check" type="checkbox"></td><td><strong>Portfolio risk · 100K runs</strong></td><td>Monte Carlo</td><td>Multi-core</td><td>100,000</td><td>3.71 s</td><td>Nov 22, 2026</td><td><span class="status status-success">Completed</span></td><td><button class="row-actions" onclick="showToast('Experiment details panel is a future integration.')">···</button></td></tr>
+          </tbody></table></div>
+          <div class="history-footer"><span id="history-count">Showing 5 experiments</span><div class="pagination"><button>‹</button><button class="current">1</button><button>2</button><button>3</button><button>›</button></div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+  const pageNames = {dashboard:'Dashboard',algorithms:'Algorithms',configuration:'Configuration',monitor:'Live monitor',comparison:'Performance',history:'Experiment history'};
+  const algorithmInfo = {
+    kmeans:{name:'K-Means Clustering',short:'K-Means',title:'Number of clusters (K)',value:'5',help:'How many clusters should K-Means create?',desc:'The workload repeatedly assigns each point to its nearest cluster center, then recalculates centers until convergence or the iteration limit is reached. The same dataset can be tested in sequential, multi-core, and distributed modes.',icon:'◉'},
+    graph:{name:'Graph Processing',short:'Graph',title:'Graph algorithm',value:'PageRank',help:'Choose the graph operation to execute.',desc:'Analyze a network using BFS, shortest-path computation, PageRank, or degree centrality. The selected operation and graph structure determine the work that can be parallelized.',icon:'⌘'},
+    montecarlo:{name:'Monte Carlo Simulation',short:'Monte Carlo',title:'Simulation count',value:'1000000',help:'Number of independent portfolio simulations.',desc:'Generate random market scenarios, simulate portfolio values, and calculate average return, probability of loss, Value at Risk (VaR), and worst-case outcomes.',icon:'∿'}
+  };
+  let selectedAlgorithm = 'kmeans';
+  let selectedMode = 'multicore';
+  let demoTimer = null;
+  let demoProgress = 68;
+  function goTo(name){
+    document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+name));
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
+    document.getElementById('crumb-name').textContent=pageNames[name];
+    if(name==='configuration') updateSummary();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>goTo(b.dataset.page)));
+  function selectAlgorithm(key){
+    selectedAlgorithm=key;
+    document.querySelectorAll('.algorithm-card').forEach(c=>c.classList.toggle('selected',c.dataset.algorithm===key));
+    const info=algorithmInfo[key];
+    document.getElementById('selected-algo-title').textContent=info.name+' selected';
+    document.getElementById('selected-algo-description').textContent=info.desc;
+    const select=document.getElementById('algorithm-select'); if(select) select.value=key;
+    const label=document.getElementById('specific-label'); const input=document.getElementById('specific-value'); const help=document.getElementById('specific-help');
+    label.textContent=info.title; input.value=info.value; input.type=key==='graph'?'text':'number'; help.textContent=info.help;
+    document.getElementById('summary-algorithm').textContent=info.name;
+    document.getElementById('summary-icon').textContent=info.icon;
+    document.getElementById('summary-icon').className='shortcut-icon '+(key==='kmeans'?'icon-purple':key==='graph'?'icon-blue':'icon-orange');
+    updateSummary();
+  }
+  function selectMode(mode){selectedMode=mode;document.querySelectorAll('.mode-option').forEach(o=>o.classList.toggle('selected',o.dataset.mode===mode));updateSummary();}
+  document.querySelectorAll('.mode-option').forEach(o=>o.addEventListener('click',()=>selectMode(o.dataset.mode)));
+  function updateSummary(){
+    const get=id=>document.getElementById(id)?.value ?? '';
+    document.getElementById('summary-size').textContent=get('dataset-size')||'100,000';
+    document.getElementById('summary-mode').textContent={sequential:'Sequential',multicore:'Multi-core',distributed:'Distributed'}[selectedMode];
+    document.getElementById('summary-workers').textContent=selectedMode==='sequential'?'1':(get('workers')||'4');
+    document.getElementById('summary-chunk').textContent=get('chunk-size')||'10,000';
+    document.getElementById('summary-reps').textContent=get('repetitions')||'3';
+  }
+  ['dataset-size','workers','chunk-size','repetitions'].forEach(id=>document.getElementById(id).addEventListener('change',updateSummary));
+  function startDemo(){
+    clearInterval(demoTimer); demoProgress=0;
+    const info=algorithmInfo[selectedAlgorithm];
+    const mode={sequential:'Sequential',multicore:'Multi-core',distributed:'Distributed'}[selectedMode];
+    const size=document.getElementById('dataset-size').value;
+    document.getElementById('monitor-run-name').textContent=info.short+' · '+size+(selectedAlgorithm==='kmeans'?' points':selectedAlgorithm==='graph'?' nodes':' simulations');
+    document.getElementById('monitor-run-details').textContent=mode+' processing · '+(selectedMode==='sequential'?1:document.getElementById('workers').value)+' workers · Chunk size '+document.getElementById('chunk-size').value;
+    document.getElementById('run-state').textContent='RUNNING · DEMO';
+    document.getElementById('estimated-state').textContent='Simulation in progress';
+    goTo('monitor');
+    paintProgress();
+    demoTimer=setInterval(()=>{demoProgress=Math.min(100,demoProgress+Math.floor(Math.random()*8)+3);paintProgress();if(demoProgress>=100){clearInterval(demoTimer);document.getElementById('run-state').textContent='COMPLETED · DEMO';document.getElementById('estimated-state').textContent='Demo run completed';document.getElementById('active-workers').innerHTML='0 <small style="font-size:10px;color:#9a9db0">/ '+(selectedMode==='sequential'?1:document.getElementById('workers').value)+'</small>';showToast('Demo experiment completed. No computation was performed.');}},850);
+  }
+  function paintProgress(){
+    document.getElementById('progress-label').textContent=demoProgress+'%';document.getElementById('progress-big').textContent=demoProgress+'%';document.getElementById('main-progress').style.width=demoProgress+'%';document.getElementById('completed-tasks').textContent=Math.round(demoProgress);document.getElementById('task-count').textContent=Math.round(demoProgress)+' of 100 tasks completed';document.getElementById('cpu-value').textContent=(40+Math.round(Math.random()*45))+'%';document.getElementById('cpu-fill').style.width=document.getElementById('cpu-value').textContent;document.getElementById('ram-value').textContent=(35+Math.round(Math.random()*25))+'%';document.getElementById('ram-fill').style.width=document.getElementById('ram-value').textContent;
+  }
+  function stopDemo(){clearInterval(demoTimer);document.getElementById('run-state').textContent='STOPPED · DEMO';document.getElementById('estimated-state').textContent='Stopped by user';document.getElementById('active-workers').innerHTML='0';showToast('Demo run stopped.');}
+  let toastTimeout;
+  function showToast(message){const t=document.getElementById('toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>t.classList.remove('show'),2600);}
+  function selectAllRows(master){document.querySelectorAll('.row-check').forEach(c=>c.checked=master.checked);}
+  function compareSelected(){const n=[...document.querySelectorAll('.row-check')].filter(c=>c.checked).length;if(n<2){showToast('Select at least two experiments to compare.');return;}goTo('comparison');showToast(n+' experiments selected for comparison.');}
+  function filterHistory(){const q=document.getElementById('history-search').value.toLowerCase();const status=document.getElementById('history-status').value;let count=0;document.querySelectorAll('#history-table tbody tr').forEach(row=>{const matchesText=row.innerText.toLowerCase().includes(q);const matchesStatus=status==='all'||row.dataset.status===status;const visible=matchesText&&matchesStatus;row.style.display=visible?'':'none';if(visible)count++;});document.getElementById('history-count').textContent='Showing '+count+' experiments';}
+  function exportCSV(){const rows=[...document.querySelectorAll('#history-table tr')].filter((r,i)=>i===0||r.style.display!=='none');const csv=rows.map(r=>[...r.querySelectorAll('th,td')].slice(1,-1).map(c=>'"'+c.innerText.replaceAll('"','""').trim()+'"').join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='parallel-lab-experiment-history.csv';a.click();URL.revokeObjectURL(url);showToast('CSV export generated.');}
+  selectAlgorithm('kmeans');
+</script>
+</body>
+</html>

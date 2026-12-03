@@ -10,13 +10,16 @@ from GUIBuilder import (
     make_label,
     read_input_value,
 )
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QVBoxLayout, QWidget
 
 SEQUENTIAL, MULTI_CORE, DISTRIBUTED = EXECUTION_MODES
 
 
 class ConfigurationScreen(QWidget):
+    # emitted when Start is clicked; carries the whole configuration dict
+    experiment_started = pyqtSignal(dict)
+    
     def __init__(self):
         super().__init__()
         self.algorithm = None
@@ -26,7 +29,7 @@ class ConfigurationScreen(QWidget):
         self.setObjectName("configurationScreen")
 
         self.configuration_layout = QVBoxLayout(self)
-        self.configuration_layout.setContentsMargins(0, 0, 0, 0)
+        self.configuration_layout.setContentsMargins(20, 20, 20, 20)
         self.configuration_layout.setSpacing(18)
 
         # ---------- Title ----------
@@ -157,6 +160,7 @@ class ConfigurationScreen(QWidget):
         )
         
         self.start_button_layout.addWidget(self.start_button)
+        self.start_button.clicked.connect(lambda: self.experiment_started.emit(self.get_experiment_config()))
 
         # ---------- Assemble ----------
         self.configuration_layout.addWidget(self.title_panel)
@@ -178,8 +182,8 @@ class ConfigurationScreen(QWidget):
 
     def _update_execution_fields(self, mode):
         """Disable the settings that don't apply to the chosen execution mode."""
-        parallel = mode != SEQUENTIAL
-        distributed = mode == DISTRIBUTED
+        parallel = (mode != SEQUENTIAL)
+        distributed = (mode == DISTRIBUTED)
 
         for name in ("Number of Workers", "Chunk Size", "Task Scheduling", "Load Balancing"):
             self.execution_inputs[name].setEnabled(parallel)

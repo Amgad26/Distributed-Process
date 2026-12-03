@@ -1,3 +1,4 @@
+from Engines.ExperimentRunner import experiment_start
 from GUIBuilder import COLORS, make_navigation_panel
 from PyQt6.QtWidgets import (
     QApplication,
@@ -9,6 +10,7 @@ from PyQt6.QtWidgets import (
 from Screens.AlgorithmsScreen import AlgorithmsScreen
 from Screens.ConfigurationScreen import ConfigurationScreen
 from Screens.DashboardScreen import DashboardScreen
+from Screens.MonitoringScreen import MonitoringScreen
 
 
 class MainWindow(QMainWindow):
@@ -17,8 +19,8 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("Welcome to the Application")
         
         screen = QApplication.primaryScreen().availableGeometry()  # type: ignore
-        width = int(screen.width() * 0.4)
-        height = int(screen.height() * 0.5)
+        width = int(screen.width() * 0.6)
+        height = int(screen.height() * 0.65)
         self.setMinimumSize(width, height)
         
         self.create_screens()
@@ -31,6 +33,7 @@ class MainWindow(QMainWindow):
         self.dashboard_screen = DashboardScreen()
         self.algorithms_screen = AlgorithmsScreen()
         self.configuration_screen = ConfigurationScreen()
+        self.monitoring_screen = MonitoringScreen()
         
     def create_navigation(self):
         self.navigation_panel , self.navigation_buttons = make_navigation_panel()
@@ -51,6 +54,7 @@ class MainWindow(QMainWindow):
         self.pages.addWidget(self.dashboard_screen)
         self.pages.addWidget(self.algorithms_screen)
         self.pages.addWidget(self.configuration_screen)
+        self.pages.addWidget(self.monitoring_screen)
         
         # main application layout
         central_widget = QWidget()
@@ -84,6 +88,14 @@ class MainWindow(QMainWindow):
         self.algorithms_screen.algorithm_selected.connect(
             self.open_algorithm_configuration
     )
+
+        # Start button (configuration screen) -> run the experiment and show the monitor
+        self.configuration_screen.experiment_started.connect(self.start_experiment)
+
+        # Back button (monitoring screen) -> return to the configuration screen
+        self.monitoring_screen.back_clicked.connect(
+            lambda: self.change_page(self.configuration_screen)
+        )
         
     def change_page(self, page):
         self.pages.setCurrentWidget(page)
@@ -94,3 +106,8 @@ class MainWindow(QMainWindow):
         self.navigation_panel.hide()
 
         self.change_page(self.configuration_screen)
+
+    def start_experiment(self, config):
+        monitor = experiment_start(config)
+        self.monitoring_screen.start_updating(monitor)
+        self.change_page(self.monitoring_screen)

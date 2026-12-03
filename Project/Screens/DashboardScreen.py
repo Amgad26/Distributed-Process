@@ -8,7 +8,7 @@ from GUIBuilder import (
     make_table,
 )
 from PyQt6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
-
+import psutil
 
 class DashboardScreen(QWidget):
     def __init__(self):
@@ -27,6 +27,7 @@ class DashboardScreen(QWidget):
             COLORS["label_text"],
             bold_type = "bold",
         )
+        self.title_label.setContentsMargins(20, 10, 10, 10)
         self.dashboard_layout.addWidget(self.title_label)
 
         # Available algorithms and system specifications
@@ -34,23 +35,23 @@ class DashboardScreen(QWidget):
         self.available_algorithms_and_specifications_layout = QHBoxLayout(
             self.available_algorithms_and_specifications
         )
-        self.available_algorithms_and_specifications_layout.setContentsMargins(0, 0, 0, 0)
+        self.available_algorithms_and_specifications_layout.setContentsMargins(10, 10, 10, 10)
         self.available_algorithms_and_specifications_layout.setSpacing(12)
 
         self.cpu_card = make_card(
-            "CPU", "1", SIZES["heading_font_size"], SIZES["stat_font_size"],
+            "CPU Cores", f"{psutil.cpu_count()}", SIZES["heading_font_size"], SIZES["stat_font_size"],
             COLORS["subtitle_text"], COLORS["label_text"]
         )
         self.system_memory_card = make_card(
-            "System Memory", "3.9 GB", SIZES["heading_font_size"], SIZES["stat_font_size"],
+            "System Memory", f"{psutil.virtual_memory().total / (1024**3):.1f} GB", SIZES["heading_font_size"], SIZES["stat_font_size"],
             COLORS["subtitle_text"], COLORS["label_text"]
         )
         self.available_algorithms_card = make_card(
-            "Available Algorithms", "3", SIZES["heading_font_size"], SIZES["stat_font_size"],
+            "Available Algorithms", f"{len(ALGORITHMS)}", SIZES["heading_font_size"], SIZES["stat_font_size"],
             COLORS["subtitle_text"], COLORS["label_text"]
         )
         self.executions_modes_card = make_card(
-            "Executions", "3", SIZES["heading_font_size"], SIZES["stat_font_size"],
+            "Executions", f"-", SIZES["heading_font_size"], SIZES["stat_font_size"],
             COLORS["subtitle_text"], COLORS["label_text"]
         )
 
@@ -65,7 +66,7 @@ class DashboardScreen(QWidget):
         self.available_algorithms_and_executions_layout = QHBoxLayout(
             self.available_algorithms_and_executions
         )
-        self.available_algorithms_and_executions_layout.setContentsMargins(0, 0, 0, 0)
+        self.available_algorithms_and_executions_layout.setContentsMargins(10, 10, 10, 10)
         self.available_algorithms_and_executions_layout.setSpacing(12)
 
         available_algorithms = ALGORITHMS

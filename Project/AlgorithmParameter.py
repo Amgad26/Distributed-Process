@@ -51,7 +51,7 @@ EXECUTION_PARAMETERS = [
         "name": "Execution Mode",
         "type": "combo",
         "default": "Sequential",
-        "options": ["Sequential", "Multi-core", "Distributed"],
+        "options": ["Sequential", "Multi-Core", "Distributed"],
     },
     {
         "name": "Number of Workers",

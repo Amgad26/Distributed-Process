@@ -20,12 +20,13 @@ class AlgorithmsScreen(QWidget):
         
         # title label
         self.title_label = make_label(
-            "Choose an algorithm",
+            "Choose An Algorithm",
             SIZES["title_font_size"],
             COLORS["label_text"],
             bold_type = "bold"
         )
         
+        self.title_label.setContentsMargins(0, 10, 0, 0)
         self.algorithms_layout.addWidget(self.title_label)
         
         # subtitle label
@@ -36,8 +37,10 @@ class AlgorithmsScreen(QWidget):
             bold_type = "normal"
         )
         
+        self.subtitle_label.setContentsMargins(0, 0, 0, 40)
         self.algorithms_layout.addWidget(self.subtitle_label)
-        self.algorithms_layout.addStretch()
+
+        # self.algorithms_layout.addStretch()
         
         # available algorithms list
         available_algorithms_panel = QWidget()
@@ -57,6 +60,9 @@ class AlgorithmsScreen(QWidget):
                 COLORS["success"],
                 COLORS["button_text"],
             )
+            
+            if available_algorithms[i] != "K-Means Clustering":
+                select_button.setEnabled(False)
             
             select_button.clicked.connect(
                 lambda checked = False, algorithm = available_algorithms[i]:
