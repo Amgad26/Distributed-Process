@@ -24,7 +24,7 @@ class MainWindow(QMainWindow):
         height = int(screen.height() * 0.65)
         self.setMinimumSize(width, height)
         
-        self.setWindowIcon(QIcon("Project/Rescources/Icons/Logo 2.ico"))
+        self.setWindowIcon(QIcon("Project/Rescources/Icons/Logo 1.ico"))
         
         self.create_screens()
         self.create_navigation()
@@ -97,16 +97,19 @@ class MainWindow(QMainWindow):
         
         # back button (configuration screen) -> return to the algorithms screen
         self.configuration_screen.back_button_clicked.connect(
-            lambda: self.change_page(self.algorithms_screen)
+            lambda: self.change_page(self.algorithms_screen, show_navigation=True)
         )
 
         # Back button (monitoring screen) -> return to the configuration screen
         self.monitoring_screen.back_clicked.connect(
             lambda: self.change_page(self.configuration_screen)
         )
+
         
-    def change_page(self, page):
+    def change_page(self, page, show_navigation=False):
         self.pages.setCurrentWidget(page)
+        if show_navigation:
+            self.navigation_panel.show()
         
     def open_algorithm_configuration(self, algorithm):
         self.configuration_screen.set_algorithm(algorithm)

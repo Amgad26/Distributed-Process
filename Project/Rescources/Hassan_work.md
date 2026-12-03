@@ -142,3 +142,23 @@ Khamis only needs to provide a function like `run_kmeans(config, monitor)` that 
 - Agree on the function name and signature for the real algorithm (section 4).
 - Worker "Failed" status and the "Kill a worker" button (with Helal).
 - Experiment history storage, the Results engine and the Results page.
+
+## 6. Note:
+
+- The config screen returns a dictionary like this:
+    ```python
+        {'data': 2d_numpy_array, 
+         
+         'parameters': {'Number of clusters (K)': 5,
+                         'Maximum iterations': 100,
+                         'Random seed': 42}, 
+         
+         'execution': {'Number of Workers': 1,
+                     'Chunk Size': 100,
+                     'Task Scheduling': 'Static',
+                     'Number of Repetitions': 1,
+                     'Load Balancing': 'Disabled',
+                     'Dask Fault Tolerance': 'Disabled'}
+         }
+
+    ```

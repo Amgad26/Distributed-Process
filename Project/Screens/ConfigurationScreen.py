@@ -229,7 +229,10 @@ class ConfigurationScreen(QWidget):
         dialog = self.CustomDialog()
         if dialog.exec() == QDialog.DialogCode.Accepted:
             num_points = dialog.spin_box.value()
-            self.dataset = np.random.uniform(-100, 100, size=(num_points, 2))
+            range_min = dialog.min_box.value()
+            range_max = dialog.max_box.value()
+            self.dataset = np.random.randint(min(range_min, range_max), max(range_min, range_max), size=(num_points, 2), )
+            print(self.dataset)
             
     def show_message(self, title, message, icon=QMessageBox.Icon.Warning):
         box = QMessageBox(self)
@@ -262,7 +265,7 @@ class ConfigurationScreen(QWidget):
     def get_experiment_config(self):
         """Collect every current value, ready to pass to your runner."""
         return {
-            "algorithm": self.algorithm,
+            "data": self.dataset,
             "parameters": {k: read_input_value(w) for k, w in self.parameter_inputs.items()},
             "execution": {k: read_input_value(w) for k, w in self.execution_inputs.items()},
         }
@@ -285,16 +288,25 @@ class ConfigurationScreen(QWidget):
             
             self.dialog_layout = QVBoxLayout()
             message = make_label(
-                "Choose the number of points to generate for the dataset.",
+                "Choose the number of points to generate for the dataset and the range of values (min, max)",
                 SIZES["label_font_size"],
                 COLORS["label_text"],
                 bold_type = "normal",
                 alignment = Qt.AlignmentFlag.AlignCenter,
             )
             
-            self.spin_box = make_spin_box(2 , 2 , 1000000)
+            self.spin_box = make_spin_box(1000 , 2 , 1_000_000)
+            
+            self.range_widget = QWidget()
+            self.range_layout = QHBoxLayout(self.range_widget)
+            self.min_box = make_spin_box(0, -10000, 10000)
+            self.max_box = make_spin_box(1000, -1000, 1_000_000)
+            self.range_layout.addWidget(self.min_box)
+            self.range_layout.addWidget(self.max_box)
+            
             self.dialog_layout.addWidget(message)
             self.dialog_layout.addWidget(self.spin_box)
+            self.dialog_layout.addWidget(self.range_widget)
             self.dialog_layout.addWidget(self.ok_button)
             
             self.setLayout(self.dialog_layout)
