@@ -1,5 +1,6 @@
 from GUIBuilder import (
     COLORS,
+    EXECUTION_MODES,
     SIZES,
     make_button,
     make_card,
@@ -23,9 +24,10 @@ from PyQt6.QtWidgets import (
 class MonitoringScreen(QWidget):
     """Live Monitor screen.
 
-    Call start_updating(monitor) and a QTimer will read monitor.get_snapshot()
-    every half second and show the numbers. The screen only reads from the
-    monitor, it never changes its numbers (except through the Stop button).
+    Call start_updating(experiment) and a QTimer will read the snapshot of the
+    mode that is running now, every half second, and show the numbers. The screen
+    only reads from the monitors, it never changes their numbers (except through
+    the Stop button).
     """
 
     # emitted when the Back button is clicked; MainWindow shows the configuration screen
@@ -56,7 +58,7 @@ class MonitoringScreen(QWidget):
         self.create_buttons()
 
         # the timer that refreshes the screen (it starts in start_updating)
-        self.monitor = None
+        self.experiment = None
         self.progress_is_red = False
         self.timer = QTimer(self)
         self.timer.setInterval(500)   # milliseconds
@@ -102,11 +104,11 @@ class MonitoringScreen(QWidget):
         # (key, card title, hardcoded value)
         stats = [
             ("active_workers", "Active Workers", "4"),
+            ("elapsed", "Elapsed Time", "12.4 s"),
             ("completed", "Completed Tasks", "31"),
-            ("failed", "Failed Tasks", "1"),
             ("cpu", "CPU Usage", "74%"),
             ("ram", "RAM Usage", "58%"),
-            ("elapsed", "Elapsed Time", "12.4 s"),
+            ("failed", "Failed Tasks", "1"),
         ]
 
         self.stat_cards = QWidget()
@@ -190,7 +192,7 @@ class MonitoringScreen(QWidget):
         self.back_button = make_button("Back")
         self.back_button.setToolTip("Return to the configuration screen")
         self.back_button.setEnabled(False)
-        self.back_button.clicked.connect(self.back_clicked)  # signal
+        self.back_button.clicked.connect(self.back_clicked)
 
         buttons_layout.addWidget(self.stop_button)
         buttons_layout.addWidget(self.results_button)
@@ -201,8 +203,8 @@ class MonitoringScreen(QWidget):
 
     # ---------- live updating ----------
 
-    def start_updating(self, monitor):
-        self.monitor = monitor
+    def start_updating(self, experiment):
+        self.experiment = experiment
 
         # reset what the previous experiment left behind
         self.set_progress_color(COLORS["primary"])
@@ -217,25 +219,31 @@ class MonitoringScreen(QWidget):
 
     def on_stop_clicked(self):
         self.stop_button.setEnabled(False)   # feedback: the click was received
-        if self.monitor is not None:
-            self.monitor.stop()
+        if self.experiment is not None:
+            self.experiment.stop()
 
     def refresh(self):
-        # read "finished" BEFORE the snapshot, so the last tick always shows the final numbers
-        is_finished = self.monitor.finished
-        snapshot = self.monitor.get_snapshot()
-        self.show_snapshot(snapshot)
+        # read "finished" BEFORE the snapshot, so the last tick shows the final numbers
+        is_finished = self.experiment.finished
+
+        # the mode that is running now (None until the first mode has started)
+        monitor = self.experiment.current_monitor
+        if monitor is not None:
+            self.show_snapshot(monitor.get_snapshot())
 
         if is_finished:
             self.timer.stop()
             self.stop_button.hide()
             self.back_button.setEnabled(True)
             # a stopped run has no results worth showing, a completed one does
-            if not snapshot["stopped"]:
+            if not self.experiment.stopped:
                 self.results_button.show()
 
     def show_snapshot(self, snapshot):
-        self.mode_label.setText(f"Mode: {snapshot['mode']}")
+        mode_number = EXECUTION_MODES.index(snapshot["mode"]) + 1
+        self.mode_label.setText(
+            f"Mode {mode_number} of {len(EXECUTION_MODES)}: {snapshot['mode']}"
+        )
         self.progress_bar.setValue(int(snapshot["progress"]))
 
         progress_text = f"{snapshot['completed']} of {snapshot['total_tasks']} tasks"

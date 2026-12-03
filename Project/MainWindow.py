@@ -119,6 +119,6 @@ class MainWindow(QMainWindow):
         self.change_page(self.configuration_screen)
 
     def start_experiment(self, config):
-        monitor = experiment_start(config)
-        self.monitoring_screen.start_updating(monitor)
+        experiment = experiment_start(config)
+        self.monitoring_screen.start_updating(experiment)
         self.change_page(self.monitoring_screen)
