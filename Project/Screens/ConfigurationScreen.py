@@ -232,7 +232,6 @@ class ConfigurationScreen(QWidget):
             range_min = dialog.min_box.value()
             range_max = dialog.max_box.value()
             self.dataset = np.random.randint(min(range_min, range_max), max(range_min, range_max), size=(num_points, 2), )
-            print(self.dataset)
             
     def show_message(self, title, message, icon=QMessageBox.Icon.Warning):
         box = QMessageBox(self)

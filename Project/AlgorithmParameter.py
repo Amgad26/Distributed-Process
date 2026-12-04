@@ -26,18 +26,17 @@ ALGORITHM_PARAMETERS = {
 
 EXECUTION_PARAMETERS = [
     {
+        "name": "Execution Mode",
+        "type": "combo",
+        "default": "Sequential",
+        "options": ["Sequential", "Multi-Core", "Distributed"],
+    },
+    {
         "name": "Number of Workers",
         "type": "integer",
         "default": 1,
         "minimum": 1,
         "maximum": 100
-    },
-    {
-        "name": "Chunk Size",
-        "type": "integer",
-        "default": 100,
-        "minimum": 1,
-        "maximum": 100000
     },
     {
         "name": "Task Scheduling",
@@ -46,11 +45,11 @@ EXECUTION_PARAMETERS = [
         "options": ["Static", "Dynamic"]
     },
     {
-        "name": "Number of Repetitions",
+        "name": "Chunk Size",
         "type": "integer",
-        "default": 1,
+        "default": 100,
         "minimum": 1,
-        "maximum": 100
+        "maximum": 100000
     },
     {
         "name": "Load Balancing",
@@ -63,5 +62,13 @@ EXECUTION_PARAMETERS = [
         "type": "combo",
         "default": "Disabled",
         "options": ["Disabled", "Enabled"]
-    }
+    },
+    {
+        "name": "Number of Repetitions",
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 100
+    },
 ]
+
