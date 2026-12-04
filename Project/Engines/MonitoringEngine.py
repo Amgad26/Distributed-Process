@@ -1,5 +1,6 @@
 import threading
 import time
+
 import psutil
 
 # A worker counts as "Active" if it finished a task less than this many seconds ago
@@ -32,6 +33,10 @@ class MonitoringEngine:
         self.records = []                # every task record received (used by the Results engine)
         self.completed = 0
         self.failed = 0
+        
+        # Filled by final_report() when the algorithm finishes
+        self.iterations = None
+        self.sse = None
 
         # Per-worker stats for the worker table: worker_id -> numbers
         self.workers = {}
@@ -82,6 +87,14 @@ class MonitoringEngine:
                 self.failed += 1
 
             worker["busy_time"] += record["end"] - record["start"]
+    
+    def final_report(self, iterations, sse):
+        """The algorithm calls this once, when K-Means finishes:
+        how many iterations it needed and the final SSE (sum of squared distances)."""
+        with self.lock:
+            # int()/float() turn numpy numbers into plain Python ones, so they can be saved to JSON
+            self.iterations = int(iterations)
+            self.sse = float(sse)
 
     # ---------- CPU / RAM sampling (runs in its own thread) ----------
 
@@ -107,6 +120,23 @@ class MonitoringEngine:
                 self.peak_ram = max(self.peak_ram, used / 1024 ** 2)
 
             self._stop_sampling.wait(0.5)    # sleep 0.5s, but wake up early if told to stop
+
+    # ---------- data going to the Results engine ----------
+
+    def get_final_data(self):
+        """Everything the Results engine needs. Call it after finish()."""
+        with self.lock:
+            return {
+                "mode": self.mode,
+                "total_time": self.get_elapsed(),
+                "peak_ram_mb": self.peak_ram,
+                "completed": self.completed,
+                "failed": self.failed,
+                "stopped": self.stopped,
+                "records": list(self.records),   # every task record (copy of the list)
+                "iterations": self.iterations,
+                "sse": self.sse
+            }
 
     # ---------- data going to the screen ----------
 

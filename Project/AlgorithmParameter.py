@@ -63,12 +63,12 @@ EXECUTION_PARAMETERS = [
         "default": "Disabled",
         "options": ["Disabled", "Enabled"]
     },
-    {
-        "name": "Number of Repetitions",
-        "type": "integer",
-        "default": 1,
-        "minimum": 1,
-        "maximum": 100
-    },
+    # {
+    #     "name": "Number of Repetitions",
+    #     "type": "integer",
+    #     "default": 1,
+    #     "minimum": 1,
+    #     "maximum": 100
+    # },
 ]
 

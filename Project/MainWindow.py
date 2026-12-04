@@ -12,7 +12,9 @@ from Screens.AlgorithmsScreen import AlgorithmsScreen
 from Screens.ConfigurationScreen import ConfigurationScreen
 from Screens.DashboardScreen import DashboardScreen
 from Screens.MonitoringScreen import MonitoringScreen
+from Engines.ResultsEngine import ResultsEngine
 
+from pprint import pprint
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -25,6 +27,9 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(width, height)
         
         self.setWindowIcon(QIcon("Project/Rescources/Icons/Logo 1.ico"))
+
+        self.results_engine = ResultsEngine()  
+        self.current_config = None  # will hold the config of the current experiment (for Results)
         
         self.create_screens()
         self.create_navigation()
@@ -90,7 +95,7 @@ class MainWindow(QMainWindow):
         
         self.algorithms_screen.algorithm_selected.connect(
             self.open_algorithm_configuration
-    )
+        )
 
         # Start button (configuration screen) -> run the experiment and show the monitor
         self.configuration_screen.experiment_started.connect(self.start_experiment)
@@ -104,7 +109,23 @@ class MainWindow(QMainWindow):
         self.monitoring_screen.back_clicked.connect(
             lambda: self.change_page(self.configuration_screen)
         )
+        
+        self.monitoring_screen.results_clicked.connect(self.open_results)
 
+
+    # pass final_data (plus the saved config) to the Results engine, then show the Results page
+    def open_results(self, final_data):
+        # # 1. save the run (config + measurements) and rebuild the chart files
+        # self.results_engine.save_experiment(self.current_config, final_data)
+
+        # # 3. show the Results page (placeholder: the screen reads the chart files itself)
+        # self.results_screen.show_results()
+        # self.change_page(self.results_screen)
+
+        print("Final data received from the Monitoring engine:")
+        pprint(final_data)
+        print("Current config:")
+        pprint(self.current_config)
         
     def change_page(self, page, show_navigation=False):
         self.pages.setCurrentWidget(page)
@@ -119,6 +140,7 @@ class MainWindow(QMainWindow):
         self.change_page(self.configuration_screen)
 
     def start_experiment(self, config):
+        self.current_config = config
         monitor = experiment_start(config)
         self.monitoring_screen.start_updating(monitor)
         self.change_page(self.monitoring_screen)

@@ -24,6 +24,7 @@ from GUIBuilder import (
 )
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
+    QComboBox,
     QDialog,
     QFileDialog,
     QGridLayout,
@@ -173,6 +174,12 @@ class ConfigurationScreen(QWidget):
 
         fill_parameter_grid(self.execution_layout, EXECUTION_PARAMETERS, self.execution_inputs)
         
+        # disable the execution inputs when the execution mode is sequential
+        execution_mode_input = self.execution_inputs["Execution Mode"]
+        if isinstance(execution_mode_input, QComboBox):
+            execution_mode_input.currentTextChanged.connect(self.update_execution_inputs)
+            self.update_execution_inputs(execution_mode_input.currentText())
+        
         self.buttons_panel = QWidget()
         self.buttons_layout = QHBoxLayout(self.buttons_panel)
         self.buttons_layout.setContentsMargins(18, 4, 0, 0)
@@ -215,6 +222,13 @@ class ConfigurationScreen(QWidget):
             ALGORITHM_PARAMETERS[self.algorithm],
             self.parameter_inputs,
         )
+
+    def update_execution_inputs(self, execution_mode):
+        """Disables the execution inputs when the execution mode is sequential."""
+        enabled = execution_mode != SEQUENTIAL
+        for name, widget in self.execution_inputs.items():
+            if name != "Execution Mode":
+                widget.setEnabled(enabled)
         
     def upload_dataset(self):
         # we pass four arguments to getOpenFileName: parent, title, directory, filter

@@ -30,8 +30,8 @@ class MonitoringScreen(QWidget):
 
     # emitted when the Back button is clicked; MainWindow shows the configuration screen
     back_clicked = pyqtSignal()
-    # emitted when the Results button is clicked (will open the Results page later)
-    results_clicked = pyqtSignal()
+    # emitted when the Results button is clicked; carries monitor.get_final_data()
+    results_clicked = pyqtSignal(dict)
 
     def __init__(self):
         super().__init__()
@@ -183,7 +183,7 @@ class MonitoringScreen(QWidget):
             COLORS["button_text"],
             hover_color = COLORS["success"],
         )
-        self.results_button.clicked.connect(self.results_clicked)
+        self.results_button.clicked.connect(self.on_results_clicked)
         self.results_button.hide()
 
         # only enabled once the experiment has ended (completed or stopped)
@@ -219,6 +219,9 @@ class MonitoringScreen(QWidget):
         self.stop_button.setEnabled(False)   # feedback: the click was received
         if self.monitor is not None:
             self.monitor.stop()
+            
+    def on_results_clicked(self):
+        self.results_clicked.emit(self.monitor.get_final_data())
 
     def refresh(self):
         # read "finished" BEFORE the snapshot, so the last tick always shows the final numbers
