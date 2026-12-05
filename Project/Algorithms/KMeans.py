@@ -1,8 +1,10 @@
-import numpy as np
-import time
 import os
+import time
 from multiprocessing import Pool
+
+import numpy as np
 from dask.distributed import Client, LocalCluster, as_completed
+
 
 def _run_chunk(args):
     task_id, iteration, chunk, centroids, n_clusters = args

@@ -38,6 +38,7 @@ SEQUENTIAL, MULTI_CORE, DISTRIBUTED = EXECUTION_MODES
 
 from os.path import exists
 
+
 class ConfigurationScreen(QWidget):
     # emitted when Start is clicked; carries the whole configuration dict
     experiment_started = pyqtSignal(dict)
@@ -236,9 +237,11 @@ class ConfigurationScreen(QWidget):
         # this method return two things (file path, file filter)
         self.dataset_path, _ = QFileDialog.getOpenFileName(self, "Select CSV File", "/", "CSV Files (*.csv)")
         if not self.dataset_path:
-            return  
+            return self.show_message("No file selected", "Please select a CSV file to upload.")
+        
         
         self.dataset = np.loadtxt(self.dataset_path, delimiter=",", skiprows=1)
+        return self.show_message("Dataset uploaded", f"Dataset uploaded successfully from {self.dataset_path}." , icon = QMessageBox.Icon.Information)
         # print(self.dataset)
         
     def generate_dataset(self):
@@ -248,6 +251,7 @@ class ConfigurationScreen(QWidget):
             range_min = dialog.min_box.value()
             range_max = dialog.max_box.value()
             self.dataset = np.random.randint(min(range_min, range_max), max(range_min, range_max), size=(num_points, 2), )
+            return self.show_message("Dataset generated", f"Dataset generated successfully with {num_points} points in range [{range_min}, {range_max}]." , icon = QMessageBox.Icon.Information)
 
         # # checking if the dataset file already exists
         # if not exists("Project/SavedResults/test_dataset.csv"):
@@ -256,7 +260,7 @@ class ConfigurationScreen(QWidget):
         #         for point in self.dataset:
         #             f.write(f"{point[0]},{point[1]}\n")
             
-    def show_message(self, title, message, icon=QMessageBox.Icon.Warning):
+    def show_message(self, title, message, icon = QMessageBox.Icon.Warning , cancel_button = False):
         box = QMessageBox(self)
         box.setWindowTitle(title)
         box.setText(message)
@@ -275,15 +279,45 @@ class ConfigurationScreen(QWidget):
         ok_button = make_button("OK")
         box.addButton(ok_button, QMessageBox.ButtonRole.AcceptRole)
 
+        if cancel_button:
+            cancel_button = make_button("Cancel")
+            box.addButton(cancel_button, QMessageBox.ButtonRole.RejectRole)
+
         box.exec()
+        return box.clickedButton() == ok_button
             
     def on_next_clicked(self):
         if self.dataset is None:
             self.show_message("No Dataset", "Please generate or upload a dataset first.")
             return
         
+        # if not self.validate_inputs():
+        #     return
+        
         self.experiment_started.emit(self.get_experiment_config())
         
+    # def validate_inputs(self):
+    #     n_workers = self.execution_inputs["Number of Workers"].value()
+    #     n_chunks = self.execution_inputs["Chunk Size"].value()
+        
+    #     if n_workers > n_chunks:
+    #         accepted = self.show_message(
+    #             "Too many workers",
+    #             f"You chose {n_workers} workers but only {n_chunks} chunks.\n"
+    #             f"Extra workers would sit idle.\n\n"
+    #             f"Press OK to run with {n_chunks} workers instead, "
+    #             f"or Cancel to go back and change the settings yourself.",
+    #             cancel_button = True
+    #         )
+            
+    #         if not accepted:
+    #             return False
+            
+    #         n_workers = n_chunks
+    #         self.execution_inputs["Number of Workers"].setValue(n_workers)
+        
+    #     return True
+   
     def get_experiment_config(self):
         """Collect every current value, ready to pass to your runner."""
         return {
