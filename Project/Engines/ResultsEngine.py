@@ -2,6 +2,7 @@ import csv
 import json
 from datetime import datetime
 from pathlib import Path
+from numpy.random import randint
 
 # Relative to the folder the app is started from (normally Project/)
 DEFAULT_FOLDER = "Project/SavedResults"
@@ -74,7 +75,10 @@ class ResultsEngine:
             return None
 
         history = self.load_history()
-        experiment_id = max((entry["id"] for entry in history), default=0) + 1
+        
+        experiment_id = randint(1000, 10000)
+        while experiment_id in [experiment["id"] for experiment in history]:
+            experiment_id = randint(1000, 10000)
 
         summary = self.build_summary(experiment_id, config, final_data)
         history.append(summary)

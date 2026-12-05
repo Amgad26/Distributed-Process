@@ -1,1 +1,1 @@
-{"mode": "Distributed", "points": 1000000, "workers": 10, "rows": [{"chunk_size": 10000, "time": 288.305}]}
+{"mode": null, "points": null, "workers": null, "rows": []}

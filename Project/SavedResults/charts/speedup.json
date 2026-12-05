@@ -1,1 +1,1 @@
-{"mode": "Distributed", "points": 1000000, "chunk_size": 10000, "baseline_workers": 10, "rows": [{"workers": 10, "time": 288.305, "speedup": 1.0, "efficiency": 1.0}]}
+{"mode": null, "points": null, "chunk_size": null, "baseline_workers": null, "rows": []}
