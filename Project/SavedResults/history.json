@@ -39,5 +39,46 @@
         265.2782608695652
       ]
     ]
+  },
+  {
+    "id": 6985,
+    "timestamp": "2026-12-06 01:06:18",
+    "mode": "Sequential",
+    "points": 1000,
+    "clusters": 5,
+    "max_iterations": 100,
+    "seed": 42,
+    "workers": 1,
+    "chunk_size": null,
+    "scheduling": null,
+    "load_balancing": null,
+    "fault_tolerance": null,
+    "total_time": 0.188,
+    "peak_ram_mb": 152.2,
+    "tasks_completed": 19,
+    "tasks_failed": 0,
+    "iterations": 19,
+    "centroids": [
+      [
+        766.8333333333334,
+        262.98333333333335
+      ],
+      [
+        821.0181818181818,
+        752.8
+      ],
+      [
+        138.31176470588235,
+        711.8882352941176
+      ],
+      [
+        475.94117647058823,
+        710.0213903743315
+      ],
+      [
+        253.2016806722689,
+        231.31932773109244
+      ]
+    ]
   }
 ]

@@ -1,5 +1,3 @@
-from Engines.ExperimentRunner import experiment_start
-from Engines.ResultsEngine import ResultsEngine
 from GUIBuilder import COLORS, SIZES, make_label, make_navigation_panel
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon
@@ -11,6 +9,10 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+from Engines.ExperimentRunner import experiment_start
+from Engines.OldResultsEngine import ResultsEngine
+
 from Screens.AlgorithmsScreen import AlgorithmsScreen
 from Screens.ConfigurationScreen import ConfigurationScreen
 from Screens.DashboardScreen import DashboardScreen
