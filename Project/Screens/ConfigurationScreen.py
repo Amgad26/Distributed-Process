@@ -36,6 +36,7 @@ from PyQt6.QtWidgets import (
 
 SEQUENTIAL, MULTI_CORE, DISTRIBUTED = EXECUTION_MODES
 
+from os.path import exists
 
 class ConfigurationScreen(QWidget):
     # emitted when Start is clicked; carries the whole configuration dict
@@ -247,6 +248,13 @@ class ConfigurationScreen(QWidget):
             range_min = dialog.min_box.value()
             range_max = dialog.max_box.value()
             self.dataset = np.random.randint(min(range_min, range_max), max(range_min, range_max), size=(num_points, 2), )
+
+        # # checking if the dataset file already exists
+        # if not exists("Project/SavedResults/test_dataset.csv"):
+        #     with open("Project/SavedResults/test_dataset.csv", "w") as f:
+        #         f.write("x,y\n")
+        #         for point in self.dataset:
+        #             f.write(f"{point[0]},{point[1]}\n")
             
     def show_message(self, title, message, icon=QMessageBox.Icon.Warning):
         box = QMessageBox(self)

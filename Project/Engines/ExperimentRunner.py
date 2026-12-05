@@ -1,8 +1,9 @@
 import threading
 from math import ceil
 
-from FakeExperiment import run_fake_experiment
-from MonitoringEngine import MonitoringEngine
+from Engines.MonitoringEngine import MonitoringEngine
+from Algorithms.KMeans import run_kmeans
+# from FakeExperiment import run_fake_experiment
 
 def calculate_total_tasks(config):
     """How many tasks the whole experiment will have at most (used by the progress bar).
@@ -32,26 +33,27 @@ def experiment_start(config):
     mode = config["execution"]["Execution Mode"]
     total_tasks = calculate_total_tasks(config)
 
+    monitor = MonitoringEngine(total_tasks, mode)
 
     # ----- This is for when we integrate the real algorithm -----
-    # # the experiment runs in its own thread, so the window stays responsive
-    # def run():
-    #     monitor.start()
-    #     try:
-    #         run_kmeans(config, monitor)
-    #     finally:
-    #         monitor.finish()   # always runs, so the screen never gets stuck
+    # the experiment runs in its own thread, so the window stays responsive
+    def run():
+        monitor.start()
+        try:
+            run_kmeans(config, monitor)
+        finally:
+            monitor.finish()   # always runs, so the screen never gets stuck
 
-    # threading.Thread(target=run, daemon=True).start()
+    threading.Thread(target=run, daemon=True).start()
+    
+    return monitor
+
 
     # ----- fake experiment: replace this block with the real algorithm (phase 7) -----
     
     # The fake experiment is slow per task, so it never runs more tasks than 60 times.
-    total_tasks = min(total_tasks, 60)
+    # total_tasks = min(total_tasks, 60)
     
-    monitor = MonitoringEngine(total_tasks, mode)
-    
-    thread = threading.Thread(target=run_fake_experiment, args=(monitor, total_tasks), daemon=True)
-    thread.start()
+    # thread = threading.Thread(target=run_fake_experiment, args=(monitor, total_tasks), daemon=True)
+    # thread.start()
 
-    return monitor

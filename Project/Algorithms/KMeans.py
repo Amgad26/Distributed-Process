@@ -86,6 +86,7 @@ class KMeans:
             task_id += 1
             res, record = _run_chunk((task_id, i, self.X, centroids, self.n_clusters))
 
+
             self._worker_finished(record, monitor)
             if res is not None:
                 partial_sums, counts = res
@@ -94,10 +95,11 @@ class KMeans:
                     break
 
         if monitor is not None:
-            monitor.final_report(iterations, None)
+            centroids = np.asarray(centroids).tolist()
+            monitor.final_report(iterations, centroids)
 
         return centroids
-
+    
 
     def compute_multiprocess(self, n_processes=None, chunk_size=1000, max_iter=100, monitor=None):
         centroids = self.centroids.copy()
@@ -135,7 +137,7 @@ class KMeans:
                     break
 
         if monitor is not None:
-            monitor.final_report(iterations, None)
+            monitor.final_report(iterations, centroids)
 
         return centroids
 
@@ -195,34 +197,35 @@ class KMeans:
                     cluster.close()
 
         if monitor is not None:
-            monitor.final_report(iterations, None)
+            monitor.final_report(iterations, centroids)
 
         return centroids
 
-    def run(self, config, monitor):
-        X = config["data"]
 
-        parameters = config["parameters"]
-        n_clusters = parameters["Number of clusters (K)"]
-        max_iter = parameters["Maximum iterations"]
-        seed = parameters["Random seed"]
+def run_kmeans(config, monitor):
+    X = config["data"]
 
-        execution = config["execution"]
-        mode = execution["Execution Mode"]
-        n_workers = execution["Number of Workers"]
-        chunk_size = execution["Chunk Size"]
+    parameters = config["parameters"]
+    n_clusters = parameters["Number of clusters (K)"]
+    max_iter = parameters["Maximum iterations"]
+    seed = parameters["Random seed"]
 
-        km = KMeans(X=X, n_clusters=n_clusters, seed=seed)
+    execution = config["execution"]
+    mode = execution["Execution Mode"]
+    n_workers = execution["Number of Workers"]
+    chunk_size = execution["Chunk Size"]
 
-        if mode.strip().lower() == "sequential":
-            centroids = km.compute_sequential(max_iter, monitor)
+    km = KMeans(X=X, n_clusters=n_clusters, seed=seed)
 
-        elif mode.strip().lower() == "multi_core":
-            centroids = km.compute_multiprocess(n_workers, chunk_size, max_iter, monitor)
+    if mode.strip().lower() == "sequential":
+        centroids = km.compute_sequential(max_iter, monitor)
 
-        else:
-            centroids = km.compute_distributed(n_workers, chunk_size, max_iter, monitor)
+    elif mode.strip().lower() == "multi_core":
+        centroids = km.compute_multiprocess(n_workers, chunk_size, max_iter, monitor)
 
-        return centroids, km.task_logs
+    else:
+        centroids = km.compute_distributed(n_workers, chunk_size, max_iter, None, monitor)
+
+    return centroids, km.task_logs
 
 

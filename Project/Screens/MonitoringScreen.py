@@ -69,7 +69,7 @@ class MonitoringScreen(QWidget):
         self.set_progress_color(COLORS["primary"])
 
         self.progress_card = make_card(
-            "Mode: Multi-Core", "31 of 50 tasks",
+            "Mode: Multi-Core", "31 of 50 tasks (maximum possible tasks)",
             SIZES["heading_font_size"], SIZES["label_font_size"],
             COLORS["label_text"], COLORS["subtitle_text"],
             title_alignment = Qt.AlignmentFlag.AlignLeft,

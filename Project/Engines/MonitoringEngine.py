@@ -4,7 +4,7 @@ import time
 import psutil
 
 # A worker counts as "Active" if it finished a task less than this many seconds ago
-ACTIVE_SECONDS = 2
+ACTIVE_SECONDS = 3
 
 
 class MonitoringEngine:
@@ -36,6 +36,7 @@ class MonitoringEngine:
         
         # Filled by final_report() when the algorithm finishes
         self.iterations = None
+        self.centroids = None
 
         # Per-worker stats for the worker table: worker_id -> numbers
         self.workers = {}
@@ -87,12 +88,13 @@ class MonitoringEngine:
 
             worker["busy_time"] += record["end"] - record["start"]
     
-    def final_report(self, iterations):
+    def final_report(self, iterations, centroids):
         """The algorithm calls this once, when K-Means finishes:
         how many iterations it needed"""
         with self.lock:
             # int() turn numpy numbers into plain Python ones, so they can be saved to JSON
             self.iterations = int(iterations)
+            self.centroids = centroids
 
     # ---------- CPU / RAM sampling (runs in its own thread) ----------
 
@@ -133,6 +135,7 @@ class MonitoringEngine:
                 "stopped": self.stopped,
                 "records": list(self.records),   # every task record (copy of the list)
                 "iterations": self.iterations,
+                "centroids": self.centroids
             }
 
     # ---------- data going to the screen ----------

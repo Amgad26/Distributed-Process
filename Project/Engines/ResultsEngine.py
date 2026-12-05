@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path
 
 # Relative to the folder the app is started from (normally Project/)
-DEFAULT_FOLDER = "SavedResults"
+DEFAULT_FOLDER = "Project/SavedResults"
 
 SEQUENTIAL = "Sequential"
 
@@ -118,6 +118,7 @@ class ResultsEngine:
 
             # reported by the algorithm (None if it never reported)
             "iterations": final_data.get("iterations"),
+            "centroids": final_data.get("centroids"),
         }
 
     def save_task_records(self, experiment_id, records):
