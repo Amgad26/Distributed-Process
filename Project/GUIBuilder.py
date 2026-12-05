@@ -211,7 +211,7 @@ CHECKBOX_STYLE = f"""
 
 def make_navigation_panel():
     # navigation_panels = ["Dashboard", "Algorithms", "Comparisons", "History"]
-    navigation_panels = ["Dashboard", "Algorithms"]
+    navigation_panels = ["Algorithms", "Results"]
 
     vertical_panel = QWidget()
     vertical_layout = QVBoxLayout()

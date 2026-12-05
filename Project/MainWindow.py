@@ -12,9 +12,8 @@ from Screens.AlgorithmsScreen import AlgorithmsScreen
 from Screens.ConfigurationScreen import ConfigurationScreen
 from Screens.DashboardScreen import DashboardScreen
 from Screens.MonitoringScreen import MonitoringScreen
+from Screens.ResultsScreen import ResultsScreen
 from Engines.ResultsEngine import ResultsEngine
-
-from pprint import pprint
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -38,10 +37,11 @@ class MainWindow(QMainWindow):
         
     def create_screens(self):
         # create instances of the screens
-        self.dashboard_screen = DashboardScreen()
+        # self.dashboard_screen = DashboardScreen()
         self.algorithms_screen = AlgorithmsScreen()
         self.configuration_screen = ConfigurationScreen()
         self.monitoring_screen = MonitoringScreen()
+        self.results_screen = ResultsScreen(self.results_engine)
         
     def create_navigation(self):
         self.navigation_panel , self.navigation_buttons = make_navigation_panel()
@@ -59,10 +59,11 @@ class MainWindow(QMainWindow):
         # create stacked widget to hold the screens
         self.pages = QStackedWidget()
         
-        self.pages.addWidget(self.dashboard_screen)
+        # self.pages.addWidget(self.dashboard_screen)
         self.pages.addWidget(self.algorithms_screen)
         self.pages.addWidget(self.configuration_screen)
         self.pages.addWidget(self.monitoring_screen)
+        self.pages.addWidget(self.results_screen)
         
         # main application layout
         central_widget = QWidget()
@@ -85,13 +86,15 @@ class MainWindow(QMainWindow):
         
     def connect_signals(self):
         # navigation button signals
-        self.navigation_buttons["Dashboard"].clicked.connect(
-            lambda: self.change_page(self.dashboard_screen)
-        )
+        # self.navigation_buttons["Dashboard"].clicked.connect(
+        #     lambda: self.change_page(self.dashboard_screen)
+        # )
         
         self.navigation_buttons["Algorithms"].clicked.connect(
             lambda: self.change_page(self.algorithms_screen)
         )
+
+        self.navigation_buttons["Results"].clicked.connect(self.show_results_page)
         
         self.algorithms_screen.algorithm_selected.connect(
             self.open_algorithm_configuration
@@ -113,20 +116,17 @@ class MainWindow(QMainWindow):
         self.monitoring_screen.results_clicked.connect(self.open_results)
 
 
-    # pass final_data (plus the saved config) to the Results engine, then show the Results page
     def open_results(self, final_data):
-        # # 1. save the run (config + measurements) and rebuild the chart files
-        # self.results_engine.save_experiment(self.current_config, final_data)
+        # save the run (config + measurements) and rebuild the chart files
+        self.results_engine.save_experiment(self.current_config, final_data)
+        self.show_results_page()
 
-        # # 3. show the Results page (placeholder: the screen reads the chart files itself)
-        # self.results_screen.show_results()
-        # self.change_page(self.results_screen)
+    def show_results_page(self):
+        # reload from the saved files, then show the page with the navigation bar
+        # (the Results screen has no Back button, so the navigation bar is the way out)
+        self.results_screen.show_results()
+        self.change_page(self.results_screen, show_navigation=True)
 
-        print("Final data received from the Monitoring engine:")
-        pprint(final_data)
-        print("Current config:")
-        pprint(self.current_config)
-        
     def change_page(self, page, show_navigation=False):
         self.pages.setCurrentWidget(page)
         if show_navigation:

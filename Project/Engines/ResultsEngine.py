@@ -1,16 +1,20 @@
+import csv
 import json
 from datetime import datetime
 from pathlib import Path
 
-# Project/SavedResults/ (this file is in Project/Engine/)
-DEFAULT_FOLDER = Path(__file__).resolve().parent.parent / "SavedResults"
+# Relative to the folder the app is started from (normally Project/)
+DEFAULT_FOLDER = "SavedResults"
 
-ALGORITHM_NAME = "K-Means Clustering"
+SEQUENTIAL = "Sequential"
+
+# Chart 4 shows only this many tasks per run (a real run can have 100,000+)
+MAX_TIMELINE_TASKS = 200
 
 # Two experiments are "the same setup" if all of these settings are equal.
 # Chart 2 compares runs that differ only in "workers", chart 3 only in "chunk_size".
 SETTINGS = [
-    "mode", "points", "dimensions", "clusters", "max_iterations", "seed",
+    "mode", "points", "clusters", "max_iterations", "seed",
     "workers", "chunk_size", "scheduling", "load_balancing", "fault_tolerance",
 ]
 
@@ -37,13 +41,14 @@ class ResultsEngine:
 
     SavedResults/
       history.json            one summary per experiment (the history table)
-      tasks/<id>.json         task records of one experiment
+      tasks/<id>.json         the first 200 task records of one experiment
       charts/
         speedup.json          chart 2, rebuilt after every saved experiment
         chunk_size.json       chart 3, rebuilt after every saved experiment
         report_time.json      chart 1, static (made once by save_report_data)
         report_timeline.json  chart 4, static (made once by save_report_data)
 
+    Sequential runs are used only by chart 1. Charts 2 and 3 ignore them.
     The Results screen just calls load_chart("speedup") etc. and draws what it gets.
     """
 
@@ -57,12 +62,11 @@ class ResultsEngine:
 
     # ---------- saving an experiment ----------
 
-    def save_experiment(self, config, final_data, algorithm_output=None):
-        """Call this when an experiment ends.
+    def save_experiment(self, config, final_data):
+        """Call this when the user clicks Results.
 
-        config           the dict from the Configuration screen
-        final_data       monitor.get_final_data()
-        algorithm_output optional, e.g. {"iterations": 12, "sse": 345.6}
+        config      the dict from the Configuration screen
+        final_data  monitor.get_final_data()
 
         Returns the saved summary, or None if the run was stopped (stopped runs are not saved).
         """
@@ -72,7 +76,7 @@ class ResultsEngine:
         history = self.load_history()
         experiment_id = max((entry["id"] for entry in history), default=0) + 1
 
-        summary = self.build_summary(experiment_id, config, final_data, algorithm_output)
+        summary = self.build_summary(experiment_id, config, final_data)
         history.append(summary)
 
         self.write_json(self.history_file, history, indent=2)
@@ -81,25 +85,22 @@ class ResultsEngine:
 
         return summary
 
-    def build_summary(self, experiment_id, config, final_data, algorithm_output):
+    def build_summary(self, experiment_id, config, final_data):
         parameters = config["parameters"]
         execution = config["execution"]
-        data = config["data"]   # 2D numpy array: rows = points, columns = dimensions
 
         mode = execution["Execution Mode"]
-        is_sequential = (mode == "Sequential")
-        output = algorithm_output or {}
+        # The Config screen sends default workers/chunk size even in Sequential mode: ignore them
+        is_sequential = (mode == SEQUENTIAL)
 
         # .get: a missing key gives None instead of crashing
         return {
             "id": experiment_id,
             "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "algorithm": ALGORITHM_NAME,
             "mode": mode,
 
             # settings
-            "points": data.shape[0],
-            "dimensions": data.shape[1],
+            "points": len(config["data"]),   # rows of the 2D numpy array
             "clusters": parameters.get("Number of clusters (K)"),
             "max_iterations": parameters.get("Maximum iterations"),
             "seed": parameters.get("Random seed"),
@@ -115,17 +116,21 @@ class ResultsEngine:
             "tasks_completed": final_data["completed"],
             "tasks_failed": final_data["failed"],
 
-            # results of the algorithm itself (None until the algorithm provides them)
-            "iterations": output.get("iterations"),
-            "sse": output.get("sse"),
+            # reported by the algorithm (None if it never reported)
+            "iterations": final_data.get("iterations"),
         }
 
     def save_task_records(self, experiment_id, records):
-        """Stores the records compactly: workers renamed W1, W2... and times relative to the start."""
-        start_of_run = min((r["start"] for r in records), default=0)
+        """Stores the FIRST 200 tasks (by start time) for the worker timeline.
+
+        Workers are renamed W1, W2... and times are relative to the first task.
+        """
+        first_tasks = sorted(records, key=lambda record: record["start"])[:MAX_TIMELINE_TASKS]
+        start_of_run = first_tasks[0]["start"] if first_tasks else 0
+
         worker_names = {}   # worker_id -> "W1", "W2", ... in order of first appearance
         rows = []
-        for record in records:
+        for record in first_tasks:
             name = worker_names.setdefault(record["worker_id"], f"W{len(worker_names) + 1}")
             rows.append([
                 record["task_id"],
@@ -141,14 +146,18 @@ class ResultsEngine:
     # ---------- charts that change (2 and 3) ----------
 
     def update_chart_files(self, history):
-        """Rebuilds chart 2 and chart 3 from the whole history."""
-        self.write_json(self.charts_folder / "speedup.json", self.build_workers_chart(history))
-        self.write_json(self.charts_folder / "chunk_size.json", self.build_chunk_size_chart(history))
+        """Rebuilds chart 2 and chart 3 from the whole history, without the Sequential runs."""
+        parallel_runs = [run for run in history if run["mode"] != SEQUENTIAL]
+        self.write_json(self.charts_folder / "speedup.json", self.build_workers_chart(parallel_runs))
+        self.write_json(self.charts_folder / "chunk_size.json", self.build_chunk_size_chart(parallel_runs))
 
-    def build_workers_chart(self, history):
+    def build_workers_chart(self, runs):
         """Chart 2: the biggest set of runs that share everything except the number of workers."""
-        runs = largest_group(history, "workers")
-        ordered = sorted(runs.values(), key=lambda run: run["workers"])
+        if not runs:
+            return {"mode": None, "points": None, "chunk_size": None, "baseline_workers": None, "rows": []}
+
+        group = largest_group(runs, "workers")
+        ordered = sorted(group.values(), key=lambda run: run["workers"])
 
         # speedup is measured against the run with the fewest workers (ideally 1 worker)
         base = ordered[0]
@@ -171,14 +180,13 @@ class ResultsEngine:
             "rows": rows,
         }
 
-    def build_chunk_size_chart(self, history):
+    def build_chunk_size_chart(self, runs):
         """Chart 3: the biggest set of runs that share everything except the chunk size."""
-        chunked_runs = [run for run in history if run["chunk_size"] is not None]   # Sequential has no chunks
-        if not chunked_runs:
+        if not runs:
             return {"mode": None, "points": None, "workers": None, "rows": []}
 
-        runs = largest_group(chunked_runs, "chunk_size")
-        ordered = sorted(runs.values(), key=lambda run: run["chunk_size"])
+        group = largest_group(runs, "chunk_size")
+        ordered = sorted(group.values(), key=lambda run: run["chunk_size"])
 
         return {
             "mode": ordered[0]["mode"],
@@ -193,7 +201,7 @@ class ResultsEngine:
         """Run this ONCE, after the team has run its reference experiments.
 
         time_ids     ids of the experiments shown in chart 1 (for example one per mode)
-        timeline_id  id of the experiment shown in chart 4 (worker timeline)
+        timeline_id  id of the experiment shown in chart 4 (worker timeline, first 200 tasks)
         """
         history = {entry["id"]: entry for entry in self.load_history()}
 
@@ -232,6 +240,18 @@ class ResultsEngine:
         path = self.charts_folder / f"{name}.json"
         return self.read_json(path) if path.exists() else None
 
+    # ---------- exporting ----------
+
+    def export_csv(self, path):
+        """Writes the whole history (one row per experiment) to a CSV file."""
+        history = self.load_history()
+        if not history:
+            return
+        with open(path, "w", newline="") as file:
+            writer = csv.DictWriter(file, fieldnames=list(history[0].keys()))
+            writer.writeheader()
+            writer.writerows(history)
+
     # ---------- small helpers ----------
 
     def read_json(self, path):
@@ -243,7 +263,7 @@ class ResultsEngine:
             json.dump(data, file, indent=indent)
 
 
-# Quick test: from the Project folder run  python -m Engine.ResultsEngine
+# Quick test: from the Project folder run  python -m Engines.ResultsEngine
 # (saves into a temporary folder, so your real SavedResults stays untouched)
 if __name__ == "__main__":
     import tempfile
@@ -252,14 +272,14 @@ if __name__ == "__main__":
     from Engines.FakeExperiment import run_fake_experiment
     from Engines.MonitoringEngine import MonitoringEngine
 
-    engine = ResultsEngine(tempfile.mkdtemp())
     data = np.zeros((100000, 2))
 
-    def fake_run(mode, workers, chunk_size, total_time):
+    def fake_run(engine, mode, workers, chunk_size, total_time, many_tasks=False):
         """Saves one fake experiment with a chosen total time."""
         config = {
             "data": data,
             "parameters": {"Number of clusters (K)": 5, "Maximum iterations": 100, "Random seed": 42},
+            # the defaults for workers and chunk size are also sent in Sequential mode
             "execution": {"Execution Mode": mode, "Number of Workers": workers, "Chunk Size": chunk_size,
                           "Task Scheduling": "Static", "Number of Repetitions": 1,
                           "Load Balancing": "Disabled", "Dask Fault Tolerance": "Disabled"},
@@ -268,31 +288,35 @@ if __name__ == "__main__":
         run_fake_experiment(monitor, 5)
         final_data = monitor.get_final_data()
         final_data["total_time"] = total_time   # fake times, so the charts have something to show
-        return engine.save_experiment(config, final_data, {"iterations": 12, "sse": 345.6})
+        final_data["iterations"] = 12
+        if many_tasks:   # 1000 made-up task records, to test the 200-task limit
+            final_data["records"] = [
+                {"task_id": i, "worker_id": 100 + i % 4, "start": i * 0.01, "end": i * 0.01 + 0.02,
+                 "status": "done", "error": None} for i in range(1000)]
+        return engine.save_experiment(config, final_data)
 
-    fake_run("Sequential", 1, 100, 40.0)     # id 1
-    fake_run("Multi-Core", 1, 100, 42.0)     # id 2
-    fake_run("Multi-Core", 2, 100, 22.0)     # id 3
-    fake_run("Multi-Core", 4, 100, 12.0)     # id 4
-    fake_run("Multi-Core", 4, 1000, 9.0)     # id 5   different chunk size
-    fake_run("Multi-Core", 4, 10000, 11.0)   # id 6   different chunk size
-    fake_run("Distributed", 4, 100, 15.0)    # id 7   other mode: must NOT appear in the charts below
+    engine = ResultsEngine(tempfile.mkdtemp())
+    fake_run(engine, "Sequential", 4, 500, 40.0)         # id 1  (Sequential defaults must be ignored)
+    fake_run(engine, "Multi-Core", 1, 100, 42.0)         # id 2
+    fake_run(engine, "Multi-Core", 2, 100, 22.0)         # id 3
+    fake_run(engine, "Multi-Core", 4, 100, 12.0, True)   # id 4
+    fake_run(engine, "Multi-Core", 4, 1000, 9.0)         # id 5   different chunk size
+    fake_run(engine, "Multi-Core", 4, 10000, 11.0)       # id 6   different chunk size
+    fake_run(engine, "Distributed", 4, 100, 15.0)        # id 7
 
-    print("History rows:", len(engine.load_history()))
-
-    # the newest run is Distributed (one run only), but the charts show the BIGGEST sets:
-    print("speedup.json   :", engine.load_chart("speedup"))        # Multi-Core, chunk 100: workers 1, 2, 4
-    print("chunk_size.json:", engine.load_chart("chunk_size"))     # Multi-Core, 4 workers: chunks 100, 1000, 10000
-
-    fake_run("Multi-Core", 4, 10000, 10.5)   # id 8   replaces id 6 (same settings, newer wins)
-    print("chunk_size.json:", engine.load_chart("chunk_size"))     # chunk 10000 is now 10.5
+    print("Sequential row   :", engine.load_history()[0])
+    print("speedup.json     :", engine.load_chart("speedup"))      # Multi-Core, chunk 100: workers 1, 2, 4
+    print("chunk_size.json  :", engine.load_chart("chunk_size"))   # Multi-Core, 4 workers: chunks 100, 1000, 10000
 
     engine.save_report_data(time_ids=[1, 4, 7], timeline_id=4)
-    print("report_time.json:", engine.load_chart("report_time"))
+    print("report_time.json :", engine.load_chart("report_time"))
     timeline = engine.load_chart("report_timeline")
-    print("report_timeline.json:", {k: v for k, v in timeline.items() if k != "rows"}, "rows:", len(timeline["rows"]))
+    print("timeline         :", {k: v for k, v in timeline.items() if k != "rows"}, "| rows:", len(timeline["rows"]))
 
-    # a stopped run is not saved
+    only_sequential = ResultsEngine(tempfile.mkdtemp())
+    fake_run(only_sequential, "Sequential", 4, 500, 40.0)
+    print("only Sequential  :", only_sequential.load_chart("speedup")["rows"], only_sequential.load_chart("chunk_size")["rows"])
+
     monitor = MonitoringEngine(total_tasks=5, mode="Multi-Core")
     monitor.stop()
     run_fake_experiment(monitor, 5)
