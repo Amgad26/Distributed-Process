@@ -238,6 +238,7 @@ class ConfigurationScreen(QWidget):
             return  
         
         self.dataset = np.loadtxt(self.dataset_path, delimiter=",", skiprows=1)
+        # print(self.dataset)
         
     def generate_dataset(self):
         dialog = self.CustomDialog()

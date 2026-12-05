@@ -18,7 +18,7 @@ Scope: K-Means only. The user picks **one execution mode** per experiment.
 Start button -> MainWindow.start_experiment(config)        (keeps the config)
              -> experiment_start(config): monitor + background thread running the algorithm
 algorithm:      monitor.record_task(record)  for every finished task
-                monitor.final_report(iterations, sse)  once, at the end
+                monitor.final_report(iterations)  once, at the end
 Live Monitor:   QTimer -> monitor.get_snapshot()           (the screen only reads)
 Results button -> results_clicked(monitor.get_final_data()) -> MainWindow.open_results
                -> ResultsEngine.save_experiment(config, final_data)

@@ -36,7 +36,6 @@ class MonitoringEngine:
         
         # Filled by final_report() when the algorithm finishes
         self.iterations = None
-        self.sse = None
 
         # Per-worker stats for the worker table: worker_id -> numbers
         self.workers = {}
@@ -88,13 +87,12 @@ class MonitoringEngine:
 
             worker["busy_time"] += record["end"] - record["start"]
     
-    def final_report(self, iterations, sse):
+    def final_report(self, iterations):
         """The algorithm calls this once, when K-Means finishes:
-        how many iterations it needed and the final SSE (sum of squared distances)."""
+        how many iterations it needed"""
         with self.lock:
-            # int()/float() turn numpy numbers into plain Python ones, so they can be saved to JSON
+            # int() turn numpy numbers into plain Python ones, so they can be saved to JSON
             self.iterations = int(iterations)
-            self.sse = float(sse)
 
     # ---------- CPU / RAM sampling (runs in its own thread) ----------
 
@@ -135,7 +133,6 @@ class MonitoringEngine:
                 "stopped": self.stopped,
                 "records": list(self.records),   # every task record (copy of the list)
                 "iterations": self.iterations,
-                "sse": self.sse
             }
 
     # ---------- data going to the screen ----------
