@@ -1,0 +1,228 @@
+import numpy as np
+import time
+import os
+from multiprocessing import Pool
+from dask.distributed import Client, LocalCluster, as_completed
+
+def _run_chunk(args):
+    task_id, iteration, chunk, centroids, n_clusters = args
+    start = time.time()
+    worker_id = os.getpid()
+    try:
+        res = KMeans.fit(chunk, centroids, n_clusters)
+        status, error = "done", None
+    except Exception as e:
+        res, status, error = None, "failed", str(e)
+    end = time.time()
+    record = {
+        "task_id": task_id,
+        "worker_id": worker_id,
+        "start": start,
+        "end": end,
+        "status": status,
+        "error": error,
+    }
+    return res, record
+
+class KMeans:
+    def __init__(self, X, n_clusters, seed):
+        self.X = X
+        self.n_clusters = n_clusters
+        rng = np.random.default_rng(seed)
+        self.centroids = rng.uniform(np.amin(X, axis=0), np.amax(X, axis=0) , size=(self.n_clusters, X.shape[1]))
+        self.task_logs = []
+
+
+    @staticmethod
+    def euclidean_distance(point, centroids):
+        return np.sqrt(np.sum((centroids - point) ** 2, axis=1))
+
+    @staticmethod
+    def fit(chunk, centroids, n_clusters):
+        partial_sums = np.zeros((n_clusters, chunk.shape[1]))
+        counts = np.zeros(n_clusters)
+
+        for x in chunk:
+            dist = KMeans.euclidean_distance(x, centroids)
+            idx = int(np.argmin(dist))
+            partial_sums[idx] += x
+            counts[idx] += 1
+
+        return partial_sums, counts
+
+    def _update_centroids(self, centroids, sums, counts, tol=0.0001):
+        clusters_centroids = []
+        for idx in range(self.n_clusters):
+            if counts[idx] > 0:
+                clusters_centroids.append(sums[idx] / counts[idx])
+            else:
+                clusters_centroids.append(centroids[idx])
+
+        clusters_centroids = np.asarray(clusters_centroids)
+
+
+        similar = np.max(np.abs(centroids - clusters_centroids)) < tol
+        return clusters_centroids, similar
+
+    def _worker_finished(self, record, monitor):
+        self.task_logs.append(record)
+        if monitor is not None:
+            monitor.record_task(record)
+
+    def _is_stop(self, monitor):
+        return bool(monitor is not None and getattr(monitor, "stop_requested", False))
+
+    def compute_sequential(self, max_iter=100, monitor=None):
+        centroids = self.centroids.copy()
+        self.task_logs = []
+        task_id = 0
+        iterations = 0
+
+        for i in range(max_iter):
+            if self._is_stop(monitor):
+                break
+
+            iterations += 1
+            task_id += 1
+            res, record = _run_chunk((task_id, i, self.X, centroids, self.n_clusters))
+
+            self._worker_finished(record, monitor)
+            if res is not None:
+                partial_sums, counts = res
+                centroids, similar = self._update_centroids(centroids, partial_sums, counts)
+                if similar or self._is_stop(monitor):
+                    break
+
+        if monitor is not None:
+            monitor.final_report(iterations, None)
+
+        return centroids
+
+
+    def compute_multiprocess(self, n_processes=None, chunk_size=1000, max_iter=100, monitor=None):
+        centroids = self.centroids.copy()
+        chunks = [self.X[i: i + chunk_size] for i in range(0, len(self.X), chunk_size)]
+        self.task_logs = []
+        task_id = 0
+        iterations = 0
+
+        with Pool(n_processes) as p:
+            for i in range(max_iter):
+                if self._is_stop(monitor):
+                    break
+
+                iterations += 1
+                total_sums = np.zeros((self.n_clusters, self.X.shape[1]))
+                total_counts = np.zeros(self.n_clusters)
+
+                tasks = []
+                for chunk in chunks:
+                    task_id += 1
+                    tasks.append((task_id, i, chunk, centroids, self.n_clusters))
+
+                for res, record in p.imap_unordered(_run_chunk, tasks):
+                    self._worker_finished(record, monitor)
+                    if res is not None:
+                        part_sums, part_counts = res
+                        total_sums += part_sums
+                        total_counts += part_counts
+
+                    if self._is_stop(monitor):
+                        break
+
+                centroids, similar = self._update_centroids(centroids, total_sums, total_counts)
+                if similar or self._is_stop(monitor):
+                    break
+
+        if monitor is not None:
+            monitor.final_report(iterations, None)
+
+        return centroids
+
+    def compute_distributed(self, n_workers=None, chunk_size=1000, max_iter=100, client=None , monitor=None):
+        centroids = self.centroids.copy()
+        chunks = [self.X[i: i + chunk_size] for i in range(0, len(self.X), chunk_size)]
+        self.task_logs = []
+        task_id = 0
+        iterations = 0
+
+        if client:
+            cluster = None
+            active_client = client
+        else:
+            cluster = LocalCluster(n_workers=n_workers, processes=True, threads_per_worker=1)
+            active_client = Client(cluster)
+
+        try:
+            for i in range(max_iter):
+                if self._is_stop(monitor):
+                    break
+
+
+                iterations += 1
+                total_sums = np.zeros((self.n_clusters, self.X.shape[1]))
+                total_counts = np.zeros(self.n_clusters)
+
+                tasks = []
+                for chunk in chunks:
+                    task_id += 1
+
+                    tasks.append(active_client.submit(_run_chunk, (task_id, i, chunk, centroids, self.n_clusters)))
+
+
+                for task in as_completed(tasks):
+                    res, record = task.result()
+                    self._worker_finished(record, monitor)
+
+                    if res is not None:
+                        part_sums, part_counts = res
+                        total_sums += part_sums
+                        total_counts += part_counts
+
+                    if self._is_stop(monitor):
+                        active_client.cancel(tasks)
+                        break
+
+
+                centroids, similar = self._update_centroids(centroids, total_sums, total_counts)
+                if similar or self._is_stop(monitor):
+                    break
+        finally:
+            if not client:
+                if active_client is not None:
+                    active_client.close()
+                if cluster is not None:
+                    cluster.close()
+
+        if monitor is not None:
+            monitor.final_report(iterations, None)
+
+        return centroids
+
+    def run(self, config, monitor):
+        X = config["data"]
+
+        parameters = config["parameters"]
+        n_clusters = parameters["Number of clusters (K)"]
+        max_iter = parameters["Maximum iterations"]
+        seed = parameters["Random seed"]
+
+        execution = config["execution"]
+        mode = execution["Execution Mode"]
+        n_workers = execution["Number of Workers"]
+        chunk_size = execution["Chunk Size"]
+
+        km = KMeans(X=X, n_clusters=n_clusters, seed=seed)
+
+        if mode.strip().lower() == "sequential":
+            centroids = km.compute_sequential(max_iter, monitor)
+
+        elif mode.strip().lower() == "multi_core":
+            centroids = km.compute_multiprocess(n_workers, chunk_size, max_iter, monitor)
+
+        else:
+            centroids = km.compute_distributed(n_workers, chunk_size, max_iter, monitor)
+
+        return centroids, km.task_logs
+
+

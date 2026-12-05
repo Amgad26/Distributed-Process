@@ -1,9 +1,8 @@
 import threading
 from math import ceil
 
-from Engines.FakeExperiment import run_fake_experiment
-from Engines.MonitoringEngine import MonitoringEngine
-
+from FakeExperiment import run_fake_experiment
+from MonitoringEngine import MonitoringEngine
 
 def calculate_total_tasks(config):
     """How many tasks the whole experiment will have at most (used by the progress bar).
