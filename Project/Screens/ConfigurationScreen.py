@@ -247,7 +247,7 @@ class ConfigurationScreen(QWidget):
         
         self.dataset_changed.emit(f"{os.path.basename(path)} ({len(self.dataset):,} points)")
         self.show_message("Dataset uploaded", f"Dataset uploaded successfully from {self.DATASET_PATH}." , icon = QMessageBox.Icon.Information)
-        # print(self.dataset)
+
         
     def generate_dataset(self):
         dialog = self.CustomDialog()
@@ -359,7 +359,7 @@ class ConfigurationScreen(QWidget):
                 alignment = Qt.AlignmentFlag.AlignCenter,
             )
             
-            self.spin_box = make_spin_box(1000 , 2 , 1_000_000)
+            self.spin_box = make_spin_box(1000 , 100 , 1_000_000)
             
             self.range_widget = QWidget()
             self.range_layout = QHBoxLayout(self.range_widget)

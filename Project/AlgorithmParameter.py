@@ -34,7 +34,7 @@ EXECUTION_PARAMETERS = [
     {
         "name": "Number of Workers",
         "type": "integer",
-        "default": 2,
+        "default": 4,
         "minimum": 2,
         "maximum": 100
     },

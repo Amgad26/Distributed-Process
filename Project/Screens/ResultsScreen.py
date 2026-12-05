@@ -6,8 +6,10 @@ from GUIBuilder import (
     make_label,
     make_table,
 )
+
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QAbstractItemView,
@@ -317,49 +319,3 @@ class ResultsScreen(QWidget):
         if path:
             self.results_engine.export_csv(path)
 
-
-# Preview with made-up experiments: from the Project folder run  python -m Screens.ResultsScreen
-if __name__ == "__main__":
-    import sys
-    import tempfile
-
-    import numpy as np
-    from Engines.ResultsEngine import ResultsEngine
-    from PyQt6.QtWidgets import QApplication
-
-    def make_demo_engine():
-        """A temporary engine filled with fake experiments (your real SavedResults stays untouched)."""
-        engine = ResultsEngine(tempfile.mkdtemp())
-        data = np.zeros((100000, 2))
-
-        def add_run(mode, workers, chunk_size, total_time):
-            config = {
-                "data": data,
-                "parameters": {"Number of clusters (K)": 5, "Maximum iterations": 100, "Random seed": 42},
-                "execution": {"Execution Mode": mode, "Number of Workers": workers, "Chunk Size": chunk_size,
-                              "Task Scheduling": "Static", "Load Balancing": "Disabled",
-                              "Dask Fault Tolerance": "Disabled"},
-            }
-            records = [{"task_id": i, "worker_id": 100 + i % workers, "start": (i // workers) * 0.05,
-                        "end": (i // workers) * 0.05 + 0.04, "status": "failed" if i == 7 else "done",
-                        "error": None} for i in range(300)]
-            engine.save_experiment(config, {
-                "stopped": False, "total_time": total_time, "peak_ram_mb": 300.0, "completed": 299,
-                "failed": 1, "iterations": 12, "records": records})
-
-        add_run("Sequential", 1, 100, 40.0)        # id 1
-        add_run("Multi-Core", 1, 100, 42.0)        # id 2
-        add_run("Multi-Core", 2, 100, 22.0)        # id 3
-        add_run("Multi-Core", 4, 100, 12.0)        # id 4
-        add_run("Multi-Core", 4, 1000, 9.0)        # id 5
-        add_run("Multi-Core", 4, 10000, 11.0)      # id 6
-        add_run("Distributed", 4, 100, 15.0)       # id 7
-        engine.save_report_data(time_ids = [1, 4, 7], timeline_id = 4)
-        return engine
-
-    app = QApplication(sys.argv)
-    screen = ResultsScreen(make_demo_engine())
-    screen.setStyleSheet(f"QWidget#resultsScreen {{ background-color: {COLORS['background']}; }}")
-    screen.resize(1100, 800)
-    screen.show()
-    sys.exit(app.exec())
