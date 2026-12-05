@@ -8,6 +8,8 @@
 7) name the application "Distributed Algorithm" ✓
 8) choose an icon for the application ico. type file ✓
 """
+import os
+
 import numpy as np
 from AlgorithmParameter import ALGORITHM_PARAMETERS, EXECUTION_PARAMETERS
 from GUIBuilder import (
@@ -43,11 +45,12 @@ class ConfigurationScreen(QWidget):
     # emitted when Start is clicked; carries the whole configuration dict
     experiment_started = pyqtSignal(dict)
     back_button_clicked = pyqtSignal()
+    dataset_changed = pyqtSignal(str)
     
     def __init__(self):
         super().__init__()
         self.algorithm = None
-        self.dataset_path = None
+        self.DATASET_PATH = ""
         self.dataset = None
         self.parameter_inputs = {}
         self.execution_inputs = {}
@@ -235,13 +238,15 @@ class ConfigurationScreen(QWidget):
     def upload_dataset(self):
         # we pass four arguments to getOpenFileName: parent, title, directory, filter
         # this method return two things (file path, file filter)
-        self.dataset_path, _ = QFileDialog.getOpenFileName(self, "Select CSV File", "/", "CSV Files (*.csv)")
-        if not self.dataset_path:
+        path, _ = QFileDialog.getOpenFileName(self, "Select CSV File", "/", "CSV Files (*.csv)")
+        if not path:
             return self.show_message("No file selected", "Please select a CSV file to upload.")
         
+        self.DATASET_PATH = path
+        self.dataset = np.loadtxt(self.DATASET_PATH, delimiter=",", skiprows=1)
         
-        self.dataset = np.loadtxt(self.dataset_path, delimiter=",", skiprows=1)
-        return self.show_message("Dataset uploaded", f"Dataset uploaded successfully from {self.dataset_path}." , icon = QMessageBox.Icon.Information)
+        self.dataset_changed.emit(f"{os.path.basename(path)} ({len(self.dataset):,} points)")
+        self.show_message("Dataset uploaded", f"Dataset uploaded successfully from {self.DATASET_PATH}." , icon = QMessageBox.Icon.Information)
         # print(self.dataset)
         
     def generate_dataset(self):
@@ -251,7 +256,10 @@ class ConfigurationScreen(QWidget):
             range_min = dialog.min_box.value()
             range_max = dialog.max_box.value()
             self.dataset = np.random.randint(min(range_min, range_max), max(range_min, range_max), size=(num_points, 2), )
-            return self.show_message("Dataset generated", f"Dataset generated successfully with {num_points} points in range [{range_min}, {range_max}]." , icon = QMessageBox.Icon.Information)
+            self.DATASET_PATH = f"Generated: {num_points} points in range [{range_min}, {range_max}]"
+            
+            self.dataset_changed.emit(f"Generated ({num_points:,} points, range [{range_min}, {range_max}])")
+            self.show_message("Dataset generated", f"Dataset generated successfully with {num_points} points in range [{range_min}, {range_max}]." , icon = QMessageBox.Icon.Information)
 
         # # checking if the dataset file already exists
         # if not exists("Project/SavedResults/test_dataset.csv"):

@@ -1,11 +1,14 @@
 from Engines.ExperimentRunner import experiment_start
-from GUIBuilder import COLORS, make_navigation_panel
+from Engines.ResultsEngine import ResultsEngine
+from GUIBuilder import COLORS, SIZES, make_label, make_navigation_panel
+from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
     QApplication,
     QHBoxLayout,
     QMainWindow,
     QStackedWidget,
+    QVBoxLayout,
     QWidget,
 )
 from Screens.AlgorithmsScreen import AlgorithmsScreen
@@ -13,7 +16,7 @@ from Screens.ConfigurationScreen import ConfigurationScreen
 from Screens.DashboardScreen import DashboardScreen
 from Screens.MonitoringScreen import MonitoringScreen
 from Screens.ResultsScreen import ResultsScreen
-from Engines.ResultsEngine import ResultsEngine
+
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -29,6 +32,7 @@ class MainWindow(QMainWindow):
 
         self.results_engine = ResultsEngine()  
         self.current_config = None  # will hold the config of the current experiment (for Results)
+        self.dataset_path = None 
         
         self.create_screens()
         self.create_navigation()
@@ -40,6 +44,8 @@ class MainWindow(QMainWindow):
         # self.dashboard_screen = DashboardScreen()
         self.algorithms_screen = AlgorithmsScreen()
         self.configuration_screen = ConfigurationScreen()
+        self.configuration_screen.dataset_changed.connect(self.on_dataset_changed)
+        
         self.monitoring_screen = MonitoringScreen()
         self.results_screen = ResultsScreen(self.results_engine)
         
@@ -65,6 +71,14 @@ class MainWindow(QMainWindow):
         self.pages.addWidget(self.monitoring_screen)
         self.pages.addWidget(self.results_screen)
         
+        self.right_panel = QWidget()
+        self.right_layout = QVBoxLayout(self.right_panel)
+        
+        self.right_layout.addWidget(self.pages)
+        
+        self.dataset_label = make_label(f"Dataset: {self.dataset_path}" , SIZES["subtitle_font_size"], COLORS["subtitle_text"], bold_type = "bold", alignment = Qt.AlignmentFlag.AlignRight)
+        self.right_layout.addWidget(self.dataset_label)
+
         # main application layout
         central_widget = QWidget()
         central_widget.setObjectName("centralWidget")
@@ -80,7 +94,7 @@ class MainWindow(QMainWindow):
         self.main_layout.setSpacing(0)  
         
         self.main_layout.addWidget(self.navigation_panel)
-        self.main_layout.addWidget(self.pages)
+        self.main_layout.addWidget(self.right_panel)
         
         self.setCentralWidget(central_widget)
         
@@ -144,3 +158,6 @@ class MainWindow(QMainWindow):
         monitor = experiment_start(config)
         self.monitoring_screen.start_updating(monitor)
         self.change_page(self.monitoring_screen)
+        
+    def on_dataset_changed(self, description):
+        self.dataset_label.setText(f"Current data: {description}")
