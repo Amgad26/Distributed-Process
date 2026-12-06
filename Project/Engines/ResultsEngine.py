@@ -230,7 +230,7 @@ class ResultsEngine:
     def _find_run(self, run_id):
         return self.history.get(str(run_id))
 
-    def load_chart(self, run_id, key):
+    def load_chart(self, run_id, key, max_timeline_taks=MAX_TIMELINE_TASKS):
         run_id = str(run_id)
 
         base_run = self._find_run(run_id)
@@ -309,7 +309,7 @@ class ResultsEngine:
             return res
         else:
             res = {"mode": base_run["mode"], "workers": base_run["workers"], "rows": []}
-            for t_id, w_id, start, end, status, _error in self.workers_data.get(run_id, [])[:MAX_TIMELINE_TASKS]:
+            for t_id, w_id, start, end, status, _error in self.workers_data.get(run_id, [])[:max_timeline_taks]:
                 res["rows"].append([t_id, w_id, start, end, status])
             return res
 
@@ -349,3 +349,6 @@ class ResultsEngine:
             writer = csv.DictWriter(f, fieldnames=w_headers, extrasaction="ignore")
             writer.writeheader()
             writer.writerows(w_rows)
+
+    def get_all_experiments_data(self):
+        pass
