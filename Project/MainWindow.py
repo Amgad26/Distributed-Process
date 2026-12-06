@@ -11,7 +11,8 @@ from PyQt6.QtWidgets import (
 )
 
 from Engines.ExperimentRunner import experiment_start
-from Engines.OldResultsEngine import ResultsEngine
+# from Engines.OldResultsEngine import ResultsEngine
+from Engines.FakeEngine import DummyResultsEngine as ResultsEngine
 
 from Screens.AlgorithmsScreen import AlgorithmsScreen
 from Screens.ConfigurationScreen import ConfigurationScreen

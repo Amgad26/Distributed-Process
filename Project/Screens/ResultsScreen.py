@@ -173,7 +173,7 @@ class ResultsScreen(QWidget):
 
         colors = [BAR_COLORS[i % len(BAR_COLORS)] for i in range(len(rows))]
         bars = ax.bar([row["label"] for row in rows], [row["time"] for row in rows], color = colors)
-        ax.bar_label(bars, fmt = "%.1f s", color = COLORS["label_text"])
+        ax.bar_label(bars, fmt = "%.3f s", color = COLORS["label_text"])
         ax.set_ylabel("Time (s)")
 
         self.finish_chart("time")
@@ -239,7 +239,7 @@ class ResultsScreen(QWidget):
         self.finish_chart("chunk")
 
     def draw_timeline_chart(self, data):
-        """Chart 4: one row per worker, one bar per task (the first tasks of one run)."""
+        """Chart 4: worker timeline with task labels."""
         rows = data["rows"] if data else []
         if not rows:
             self.show_no_data("timeline")
@@ -249,23 +249,21 @@ class ResultsScreen(QWidget):
         figure.clear()
         ax = figure.add_subplot(111)
 
-        # each row of the data is [task_id, worker, start, end, status]
-        worker_names = sorted({row[1] for row in rows}, key = lambda name: int(name[1:]))
-        for index, name in enumerate(worker_names):
-            done = [(row[2], row[3] - row[2]) for row in rows if row[1] == name and row[4] == "done"]
-            failed = [(row[2], row[3] - row[2]) for row in rows if row[1] == name and row[4] != "done"]
-            ax.broken_barh(done, (index - 0.4, 0.8), facecolors = COLORS["primary"])
-            ax.broken_barh(failed, (index - 0.4, 0.8), facecolors = COLORS["danger"])
+        workers = sorted({row[1] for row in rows}, key=lambda name: str(name))
+        y_pos = {name: i for i, name in enumerate(workers)}
 
-        ax.set_yticks(range(len(worker_names)))
-        ax.set_yticklabels(worker_names)
-        ax.invert_yaxis()   # W1 on top
+        for task_id, worker, start, end, status in rows:
+            duration = end - start
+            color = COLORS["primary"] if status == "done" else COLORS["danger"]
+            ax.barh(y_pos[worker], duration, left=start, height=0.5, color=color, edgecolor=COLORS["border"], linewidth=0.5)
+            ax.text(start + duration / 2, y_pos[worker], str(task_id), ha="center", va="center", fontsize=8, color="white")
+
+        ax.set_yticks(range(len(workers)))
+        ax.set_yticklabels(workers)
+        ax.invert_yaxis()
         ax.set_xlabel("Time (s)")
-        ax.set_title(f"{data['mode']}, {data['workers']} workers, first {len(rows)} tasks",
-                     fontsize = 10, color = COLORS["subtitle_text"])
-
         self.finish_chart("timeline")
-
+    
     # ---------- chart helpers ----------
 
     def show_no_data(self, key):
@@ -318,4 +316,3 @@ class ResultsScreen(QWidget):
         path, _ = QFileDialog.getSaveFileName(self, "Export history", "history.csv", "CSV files (*.csv)")
         if path:
             self.results_engine.export_csv(path)
-
