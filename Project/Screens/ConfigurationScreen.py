@@ -1,6 +1,17 @@
 import os
 
 import numpy as np
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtWidgets import (
+    QComboBox,
+    QFileDialog,
+    QGridLayout,
+    QHBoxLayout,
+    QMessageBox,
+    QVBoxLayout,
+    QWidget,
+)
+
 from AlgorithmParameter import ALGORITHM_PARAMETERS, EXECUTION_PARAMETERS
 from GUIBuilder import (
     COLORS,
@@ -14,16 +25,6 @@ from GUIBuilder import (
     make_label,
     read_input_value,
     show_message,
-)
-from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import (
-    QComboBox,
-    QFileDialog,
-    QGridLayout,
-    QHBoxLayout,
-    QMessageBox,
-    QVBoxLayout,
-    QWidget,
 )
 
 SEQUENTIAL, MULTI_CORE, DISTRIBUTED = EXECUTION_MODES
@@ -282,8 +283,6 @@ class ConfigurationScreen(QWidget):
         #         f.write("x,y\n")
         #         for point in self.dataset:
         #             f.write(f"{point[0]},{point[1]}\n")
-            
-
             
     def on_next_clicked(self):
         if self.dataset is None:

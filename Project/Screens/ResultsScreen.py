@@ -1,3 +1,19 @@
+import numpy as np
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+from matplotlib.figure import Figure
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import (
+    QAbstractItemView,
+    QFileDialog,
+    QHBoxLayout,
+    QHeaderView,
+    QMessageBox,
+    QScrollArea,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
 from Engines.OldResultsEngine import ResultsEngine
 from GUIBuilder import (
     COLORS,
@@ -8,19 +24,6 @@ from GUIBuilder import (
     make_label,
     make_table,
     show_message,
-)
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
-from matplotlib.figure import Figure
-from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import (
-    QAbstractItemView,
-    QFileDialog,
-    QHBoxLayout,
-    QHeaderView,
-    QScrollArea,
-    QTableWidgetItem,
-    QVBoxLayout,
-    QWidget,
 )
 
 HISTORY_HEADERS = [
@@ -124,7 +127,7 @@ class ResultsScreen(QWidget):
             COLORS["label_text"],
             bold_type = "bold",
         )
-        self.check_correctness_button = make_button("Check correctness")
+        self.check_correctness_button = make_button("Check Correctness")
         self.check_correctness_button.clicked.connect(self.check_correctness)
 
         self.export_button = make_button("Export to CSV")
@@ -322,27 +325,49 @@ class ResultsScreen(QWidget):
         if path:
             self.results_engine.export_csv(path)
             
-    def check_correctness(self):
-        values = ask_values(
-            "Check Correctness",
-            rows=[
-                ("First experiment ID", 1, 1, 1_000_000),
-                ("Second experiment ID", 1, 1, 1_000_000),
-            ],
-            message = "Choose two experiments from the history table to compare their results.\n"
-                    "Both must have been run on the same dataset.",
-            parent = self,
-        )
+def check_correctness(self):
+    values = ask_values(
+        "Check Correctness",
+        rows = [
+            ("First experiment ID", 1, 1, 1_000_000),
+            ("Second experiment ID", 1, 1, 1_000_000),
+        ],
+        message = "Choose two experiments from the history table to compare their results.\n"
+                "Both must have been run on the same dataset.",
+        parent = self,
+    )
+    if values is None:
+        return
 
-        if values is None:
-            return
-        
-        id_one , id_two = values
-        
-        if id_one == id_two:
-            show_message(self, "Invalid selection", "Please choose two different IDs.")
-            return
-        
-        old_result_engine = ResultsEngine()
-        past_experiments = old_result_engine.load_history()
-        print(past_experiments)
+    id_one, id_two = values
+
+    if id_one == id_two:
+        show_message(self, "Invalid selection", "Please choose two different IDs.")
+        return
+
+    experiments = ResultsEngine().load_history()
+    by_id = {exp["id"]: exp for exp in experiments}
+
+    if id_one not in by_id or id_two not in by_id:
+        show_message(self, "ID not found", "One of the IDs is not in the history table.")
+        return
+
+    c1 = by_id[id_one]["centroids"]
+    c2 = by_id[id_two]["centroids"]
+
+    if len(c1) != len(c2):
+        show_message(self, "Cannot compare",
+                     f"The experiments used different cluster counts ({len(c1)} vs {len(c2)}).")
+        return
+
+    c1 = np.array(sorted(c1))
+    c2 = np.array(sorted(c2))
+
+    if np.allclose(c1, c2, rtol=1e-6, atol=1e-6):
+        show_message(self, "Very Good",
+                     "The centroids from are the same.",
+                     icon = QMessageBox.Icon.Information)
+    else:
+        show_message(self, "Bad",
+                     "The centroids are not the same.",
+                     icon = QMessageBox.Icon.Information)
