@@ -1,15 +1,16 @@
+from Engines.OldResultsEngine import ResultsEngine
 from GUIBuilder import (
     COLORS,
     SIZES,
+    ask_values,
     make_button,
     make_card,
     make_label,
     make_table,
+    show_message,
 )
-
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
-
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QAbstractItemView,
@@ -123,11 +124,15 @@ class ResultsScreen(QWidget):
             COLORS["label_text"],
             bold_type = "bold",
         )
+        self.check_correctness_button = make_button("Check correctness")
+        self.check_correctness_button.clicked.connect(self.check_correctness)
+
         self.export_button = make_button("Export to CSV")
         self.export_button.clicked.connect(self.export_csv)
 
         header_layout.addWidget(self.history_label)
         header_layout.addStretch()
+        header_layout.addWidget(self.check_correctness_button)
         header_layout.addWidget(self.export_button)
         self.results_layout.addWidget(header_row)
 
@@ -318,4 +323,28 @@ class ResultsScreen(QWidget):
         path, _ = QFileDialog.getSaveFileName(self, "Export history", "history.csv", "CSV files (*.csv)")
         if path:
             self.results_engine.export_csv(path)
+            
+    def check_correctness(self):
+        values = ask_values(
+            "Check Correctness",
+            rows=[
+                ("First experiment ID", 1, 1, 1_000_000),
+                ("Second experiment ID", 1, 1, 1_000_000),
+            ],
+            message = "Choose two experiments from the history table to compare their results.\n"
+                    "Both must have been run on the same dataset.",
+            parent = self,
+        )
 
+        if values is None:
+            return
+        
+        id_one , id_two = values
+        
+        if id_one == id_two:
+            show_message(self, "Invalid selection", "Please choose two different IDs.")
+            return
+        
+        old_result_engine = ResultsEngine()
+        past_experiments = old_result_engine.load_history()
+        print(past_experiments)
