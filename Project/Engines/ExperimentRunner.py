@@ -1,8 +1,8 @@
 import threading
 from math import ceil
 
-from Engines.MonitoringEngine import MonitoringEngine
-from Algorithms.KMeans import run_kmeans
+from MonitoringEngine import MonitoringEngine
+from Project.Algorithms.KMeans import run_kmeans
 # from FakeExperiment import run_fake_experiment
 
 def calculate_total_tasks(config):

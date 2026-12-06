@@ -6,7 +6,7 @@ import random
 import threading
 import time
 
-from Engines.MonitoringEngine import MonitoringEngine
+from MonitoringEngine import MonitoringEngine
 
 FAKE_WORKER_IDS = [101, 102, 103, 104]   # stand-ins for os.getpid() values
 
