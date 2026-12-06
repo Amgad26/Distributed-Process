@@ -12,7 +12,9 @@ from PyQt6.QtWidgets import (
 from Engines.ExperimentRunner import experiment_start
 
 # from Engines.OldResultsEngine import ResultsEngine
-from Engines.FakeEngine import DummyResultsEngine as ResultsEngine
+# from Engines.FakeEngine import DummyResultsEngine as ResultsEngine
+from Engines.ResultsEngine import ResultsEngine
+
 from GUIBuilder import COLORS, SIZES, make_label, make_navigation_panel
 from Screens.AlgorithmsScreen import AlgorithmsScreen
 from Screens.ConfigurationScreen import ConfigurationScreen

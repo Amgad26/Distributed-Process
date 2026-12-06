@@ -165,7 +165,7 @@ class ResultsEngine:
             if old_mode != new_mode:
                 if new_mode == "Sequential" or old_mode == "Sequential":
                     flag = same_problem(old_run, run)
-                elif new_mode in ("Multi-core", "Distributed") and old_mode in ("Multi-core", "Distributed"):
+                elif new_mode in ("Multi-Core", "Distributed") and old_mode in ("Multi-Core", "Distributed"):
                     flag = same_parallel_scale(old_run, run)
 
             if flag:
@@ -248,7 +248,7 @@ class ResultsEngine:
 
 
         if key == "report_time":
-            modes = {"Sequential": [], "Multi-core": [], "Distributed": []}
+            modes = {"Sequential": [], "Multi-Core": [], "Distributed": []}
             for run in runs:
                 modes[run["mode"]].append(float(run["total_time"]))
 

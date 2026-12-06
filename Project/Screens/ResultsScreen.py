@@ -14,7 +14,6 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from Engines.OldResultsEngine import ResultsEngine
 from GUIBuilder import (
     COLORS,
     SIZES,
@@ -22,9 +21,9 @@ from GUIBuilder import (
     make_button,
     make_card,
     make_label,
+    make_spin_box,
     make_table,
     show_message,
-    make_spin_box
 )
 
 HISTORY_HEADERS = [
@@ -35,9 +34,22 @@ HISTORY_HEADERS = [
 # colors for the bars of chart 1
 BAR_COLORS = [COLORS["primary"], COLORS["accent"], COLORS["success"]]
 
+CHART_KEY_MAP = {
+    "time": "report_time",
+    "speedup": "speedup",
+    "chunk": "chunk_size",
+    "timeline": "report_timeline",
+}
+
 
 def text_or_dash(value):
     return "-" if value is None else str(value)
+
+
+def format_chunk_size(chunk_size):
+    if isinstance(chunk_size, int):
+        return f"{chunk_size:,}"
+    return "-" if chunk_size is None else str(chunk_size)
 
 
 class ResultsScreen(QWidget):
@@ -75,7 +87,7 @@ class ResultsScreen(QWidget):
             "Results",
             SIZES["title_font_size"],
             COLORS["label_text"],
-            bold_type = "bold",
+            bold_type="bold",
         )
         self.results_layout.addWidget(self.title_label)
 
@@ -110,7 +122,7 @@ class ResultsScreen(QWidget):
             widget_panel = QWidget()
             widget_layout = QHBoxLayout(widget_panel)
 
-            id_input = make_spin_box(1, 1, 10000, 90)
+            id_input = make_spin_box(1, 1, 1_000_000, 90)
             self.id_inputs[key] = id_input
 
             choose_id_button = make_button("Choose experiment ID")
@@ -127,10 +139,9 @@ class ResultsScreen(QWidget):
                 title_alignment=Qt.AlignmentFlag.AlignLeft,
                 description_alignment=Qt.AlignmentFlag.AlignLeft,
                 widget=canvas,
-                title_widget=widget_panel
+                title_widget=widget_panel,
             )
             self.results_layout.addWidget(card)
-            
 
     def create_history_table(self):
         # header row: title on the left, export button on the right
@@ -142,7 +153,7 @@ class ResultsScreen(QWidget):
             "Experiment History",
             SIZES["heading_font_size"],
             COLORS["label_text"],
-            bold_type = "bold",
+            bold_type="bold",
         )
         self.check_correctness_button = make_button("Check Correctness")
         self.check_correctness_button.clicked.connect(self.check_correctness)
@@ -171,15 +182,19 @@ class ResultsScreen(QWidget):
 
     # ---------- loading the data ----------
 
+    def _get_history_records(self):
+        history = self.results_engine.load_history()
+        if isinstance(history, dict):
+            return list(history.values())
+        return list(history) if history else []
+
     def show_results(self):
-        engine = self.results_engine
+        self.draw_time_chart({})
+        self.draw_speedup_chart({})
+        self.draw_chunk_chart({})
+        self.draw_timeline_chart({})
 
-        self.draw_time_chart(engine.load_chart("report_time"))
-        self.draw_speedup_chart(engine.load_chart("speedup"))
-        self.draw_chunk_chart(engine.load_chart("chunk_size"))
-        self.draw_timeline_chart(engine.load_chart("report_timeline"))
-
-        history = engine.load_history()
+        history = self._get_history_records()
         self.show_history(history)
         self.export_button.setEnabled(len(history) > 0)
 
@@ -197,8 +212,8 @@ class ResultsScreen(QWidget):
         ax = figure.add_subplot(111)
 
         colors = [BAR_COLORS[i % len(BAR_COLORS)] for i in range(len(rows))]
-        bars = ax.bar([row["label"] for row in rows], [row["time"] for row in rows], color = colors)
-        ax.bar_label(bars, fmt = "%.3f s", color = COLORS["label_text"])
+        bars = ax.bar([row["label"] for row in rows], [row["time"] for row in rows], color=colors)
+        ax.bar_label(bars, fmt="%.3f s", color=COLORS["label_text"])
         ax.set_ylabel("Time (s)")
 
         self.finish_chart("time")
@@ -215,18 +230,30 @@ class ResultsScreen(QWidget):
         speedup_ax = figure.add_subplot(121)
         efficiency_ax = figure.add_subplot(122)
 
+        baseline = data.get("baseline_workers") or 1
         workers = [row["workers"] for row in rows]
-        ideal = [number / data["baseline_workers"] for number in workers]
+        ideal = [number / baseline for number in workers]
         efficiency = [row["efficiency"] for row in rows]
 
-        speedup_ax.plot(workers, [row["speedup"] for row in rows], marker = "o",
-                        color = COLORS["primary"], label = "Measured")
-        speedup_ax.plot(workers, ideal, linestyle = "--", color = COLORS["muted_text"], label = "Ideal")
+        speedup_ax.plot(
+            workers,
+            [row["speedup"] for row in rows],
+            marker="o",
+            color=COLORS["primary"],
+            label="Measured",
+        )
+        speedup_ax.plot(
+            workers,
+            ideal,
+            linestyle="--",
+            color=COLORS["muted_text"],
+            label="Ideal",
+        )
         speedup_ax.set_title("Speedup")
         speedup_ax.legend()
 
-        efficiency_ax.plot(workers, efficiency, marker = "o", color = COLORS["accent"])
-        efficiency_ax.axhline(1.0, linestyle = "--", color = COLORS["muted_text"])
+        efficiency_ax.plot(workers, efficiency, marker="o", color=COLORS["accent"])
+        efficiency_ax.axhline(1.0, linestyle="--", color=COLORS["muted_text"])
         efficiency_ax.set_ylim(0, max(1.1, max(efficiency) * 1.1))
         efficiency_ax.set_title("Efficiency")
 
@@ -234,9 +261,11 @@ class ResultsScreen(QWidget):
             ax.set_xlabel("Workers")
             ax.set_xticks(workers)
 
+        chunk_str = format_chunk_size(data.get("chunk_size"))
         figure.suptitle(
-            f"{data['mode']}, {data['points']:,} points, chunk size {data['chunk_size']:,}",
-            fontsize = 10, color = COLORS["subtitle_text"],
+            f"{data.get('mode', '')}, {data.get('points', 0):,} points, chunk size {chunk_str}",
+            fontsize=10,
+            color=COLORS["subtitle_text"],
         )
         self.finish_chart("speedup")
 
@@ -253,13 +282,16 @@ class ResultsScreen(QWidget):
 
         # the chunk sizes are spread over several orders of magnitude, so they get equal spacing
         positions = range(len(rows))
-        ax.plot(positions, [row["time"] for row in rows], marker = "o", color = COLORS["primary"])
+        ax.plot(positions, [row["time"] for row in rows], marker="o", color=COLORS["primary"])
         ax.set_xticks(positions)
-        ax.set_xticklabels([f"{row['chunk_size']:,}" for row in rows])
+        ax.set_xticklabels([format_chunk_size(row["chunk_size"]) for row in rows])
         ax.set_xlabel("Chunk size")
         ax.set_ylabel("Time (s)")
-        ax.set_title(f"{data['mode']}, {data['workers']} workers, {data['points']:,} points",
-                     fontsize = 10, color = COLORS["subtitle_text"])
+        ax.set_title(
+            f"{data.get('mode', '')}, {text_or_dash(data.get('workers'))} workers, {data.get('points', 0):,} points",
+            fontsize=10,
+            color=COLORS["subtitle_text"],
+        )
 
         self.finish_chart("chunk")
 
@@ -278,25 +310,52 @@ class ResultsScreen(QWidget):
         y_pos = {name: i for i, name in enumerate(workers)}
 
         for task_id, worker, start, end, status in rows:
+            start , end = float(start), float(end)
             duration = end - start
             color = COLORS["primary"] if status == "done" else COLORS["danger"]
-            ax.barh(y_pos[worker], duration, left=start, height=0.5, color=color, edgecolor=COLORS["border"], linewidth=0.5)
-            ax.text(start + duration / 2, y_pos[worker], str(task_id), ha="center", va="center", fontsize=8, color="white")
+            ax.barh(
+                y_pos[worker],
+                duration,
+                left=start,
+                height=0.5,
+                color=color,
+                edgecolor=COLORS["border"],
+                linewidth=0.5,
+            )
+            ax.text(
+                start + duration / 2,
+                y_pos[worker],
+                str(task_id),
+                ha="center",
+                va="center",
+                fontsize=8,
+                color="white",
+            )
 
+        worker_labels = [f"w{i + 1}" for i in range(len(workers))]
+        
         ax.set_yticks(range(len(workers)))
-        ax.set_yticklabels(workers)
+        ax.set_yticklabels(worker_labels)
         ax.invert_yaxis()
         ax.set_xlabel("Time (s)")
         self.finish_chart("timeline")
-    
+
     # ---------- chart helpers ----------
 
     def show_no_data(self, key):
         figure = self.figures[key]
         figure.clear()
         ax = figure.add_subplot(111)
-        ax.text(0.5, 0.5, "No data yet", ha = "center", va = "center",
-                fontsize = 13, color = COLORS["muted_text"], transform = ax.transAxes)
+        ax.text(
+            0.5,
+            0.5,
+            "No data yet",
+            ha="center",
+            va="center",
+            fontsize=13,
+            color=COLORS["muted_text"],
+            transform=ax.transAxes,
+        )
         ax.axis("off")
         self.canvases[key].draw_idle()
 
@@ -305,7 +364,7 @@ class ResultsScreen(QWidget):
         figure = self.figures[key]
         for ax in figure.axes:
             ax.set_facecolor(COLORS["surface"])
-            ax.tick_params(colors = COLORS["subtitle_text"])
+            ax.tick_params(colors=COLORS["subtitle_text"])
             ax.xaxis.label.set_color(COLORS["subtitle_text"])
             ax.yaxis.label.set_color(COLORS["subtitle_text"])
             ax.title.set_color(COLORS["label_text"])
@@ -338,20 +397,22 @@ class ResultsScreen(QWidget):
                 self.history_table.setItem(row, column, item)
 
     def export_csv(self):
-        path, _ = QFileDialog.getSaveFileName(self, "Export history", "history.csv", "CSV files (*.csv)")
-        if path:
-            self.results_engine.export_csv(path)
-            
+        folder = QFileDialog.getExistingDirectory(self, "Select Export Folder")
+        if folder:
+            self.results_engine.export_csv(folder)
+
     def check_correctness(self):
         values = ask_values(
             "Check Correctness",
-            rows = [
+            rows=[
                 ("First experiment ID", 1, 1, 1_000_000),
                 ("Second experiment ID", 1, 1, 1_000_000),
             ],
-            message = "Choose two experiments from the history table to compare their results.\n"
-                    "Both must have been run on the same dataset.",
-            parent = self,
+            message=(
+                "Choose two experiments from the history table to compare their results.\n"
+                "Both must have been run on the same dataset."
+            ),
+            parent=self,
         )
         if values is None:
             return
@@ -362,48 +423,80 @@ class ResultsScreen(QWidget):
             show_message(self, "Invalid selection", "Please choose two different IDs.")
             return
 
-        experiments = ResultsEngine().load_history()
-        by_id = {exp["id"]: exp for exp in experiments}
+        experiments = self._get_history_records()
+        by_id = {int(exp["id"]): exp for exp in experiments}
 
         if id_one not in by_id or id_two not in by_id:
             show_message(self, "ID not found", "One of the IDs is not in the history table.")
             return
 
-        c1 = by_id[id_one]["centroids"]
-        c2 = by_id[id_two]["centroids"]
+        c1 = by_id[id_one].get("centroids")
+        c2 = by_id[id_two].get("centroids")
+
+        if c1 is None or c2 is None:
+            show_message(
+                self,
+                "Cannot compare",
+                "One or both experiments did not report centroids.",
+            )
+            return
 
         if len(c1) != len(c2):
-            show_message(self, "Cannot compare",
-                        f"The experiments used different cluster counts ({len(c1)} vs {len(c2)}).")
+            show_message(
+                self,
+                "Cannot compare",
+                f"The experiments used different cluster counts ({len(c1)} vs {len(c2)}).",
+            )
             return
 
         c1 = np.array(sorted(c1))
         c2 = np.array(sorted(c2))
 
         if np.allclose(c1, c2, rtol=1e-6, atol=1e-6):
-            show_message(self, "Very Good",
-                        "The centroids from are the same.",
-                        icon = QMessageBox.Icon.Information)
+            show_message(
+                self,
+                "Very Good",
+                "The centroids are the same.",
+                icon=QMessageBox.Icon.Information,
+            )
         else:
-            show_message(self, "Bad",
-                        "The centroids are not the same.",
-                        icon = QMessageBox.Icon.Information)
+            show_message(
+                self,
+                "Bad",
+                "The centroids are not the same.",
+                icon=QMessageBox.Icon.Information,
+            )
 
     # ---------- ID Widgets ----------
+
     def get_id_input(self, chart):
-        exp_id = self.id_inputs[chart].value()
-        data = self.results_engine.load_chart(chart, exp_id)
+            exp_id = self.id_inputs[chart].value()
+            chart_key = CHART_KEY_MAP[chart]
+            data = self.results_engine.load_chart(exp_id, chart_key)
 
-        data = self.results_engine.load_chart(chart, exp_id)
-        
-        match chart:
-            case "time":
-                self.draw_time_chart(data)
-            case "speedup":
-                self.draw_speedup_chart(data)
-            case "chunk":
-                self.draw_chunk_chart(data)
-            case "timeline":
-                self.draw_timeline_chart(data)
+            if chart == "timeline":
+                raw_tasks = getattr(self.results_engine, "workers_data", {}).get(str(exp_id), [])[:200]
+                if raw_tasks and isinstance(raw_tasks[0], dict):
+                    data = {
+                        "rows": [
+                            [
+                                t.get("task_id"),
+                                t.get("worker_id"),
+                                t.get("start"),
+                                t.get("end"),
+                                t.get("status"),
+                            ]
+                            for t in raw_tasks
+                        ]
+                    }
 
-        print(chart, exp_id, data)
+            match chart:
+                case "time":
+                    self.draw_time_chart(data)
+                case "speedup":
+                    self.draw_speedup_chart(data)
+                case "chunk":
+                    self.draw_chunk_chart(data)
+                case "timeline":
+                    self.draw_timeline_chart(data)
+

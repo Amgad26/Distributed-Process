@@ -1,0 +1,89 @@
+{
+  "760": {
+    "report_time": [
+      "1757"
+    ],
+    "speedup": [],
+    "chunk_size": []
+  },
+  "1757": {
+    "report_time": [
+      "760"
+    ],
+    "speedup": [],
+    "chunk_size": []
+  },
+  "2571": {
+    "report_time": [
+      "4982"
+    ],
+    "speedup": [
+      "6345"
+    ],
+    "chunk_size": []
+  },
+  "3431": {
+    "report_time": [
+      "4037",
+      "4982"
+    ],
+    "speedup": [
+      "5893"
+    ],
+    "chunk_size": []
+  },
+  "4037": {
+    "report_time": [
+      "3431",
+      "4982",
+      "5788"
+    ],
+    "speedup": [],
+    "chunk_size": []
+  },
+  "4982": {
+    "report_time": [
+      "2571",
+      "3431",
+      "4037",
+      "5788",
+      "5893",
+      "6345"
+    ],
+    "speedup": [],
+    "chunk_size": []
+  },
+  "5788": {
+    "report_time": [
+      "4037",
+      "4982"
+    ],
+    "speedup": [
+      "5893"
+    ],
+    "chunk_size": []
+  },
+  "5893": {
+    "report_time": [
+      "4982"
+    ],
+    "speedup": [
+      "3431",
+      "5788"
+    ],
+    "chunk_size": [
+      "6345"
+    ]
+  },
+  "6345": {
+    "report_time": [
+      "4982"
+    ],
+    "speedup": [
+      "2571"
+    ],
+    "chunk_size": [
+      "5893"
+    ]
+  }
+}
