@@ -221,6 +221,7 @@ class ResultsEngine:
             "tasks_failed": data["failed"],
             "iterations": data.get("iterations"),  # None if the algorithm never reported
             "centroids": data.get("centroids"),  # None if the algorithm never reported
+            "ssd": data.get("ssd")  
         }
 
     def get_task_records(self):

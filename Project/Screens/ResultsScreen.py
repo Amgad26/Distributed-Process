@@ -26,6 +26,10 @@ from GUIBuilder import (
     show_message,
 )
 
+from datetime import datetime
+from PyQt6.QtCore import QMarginsF, QRectF, QSizeF
+from PyQt6.QtGui import QPageSize, QPainter, QPdfWriter
+
 HISTORY_HEADERS = [
     "ID", "Mode", "Points", "Workers", "Chunk Size",
     "Time (s)", "Peak RAM (MB)", "Iterations", "Date",
@@ -41,6 +45,10 @@ CHART_KEY_MAP = {
     "timeline": "report_timeline",
 }
 
+# Enable/disable the baseline in chart 2 
+ENABLE_BASELINE = False
+
+REPORT_PATH = "Output/"
 
 def text_or_dash(value):
     return "-" if value is None else str(value)
@@ -65,18 +73,18 @@ class ResultsScreen(QWidget):
         self.setObjectName("resultsScreen")
 
         # the whole page scrolls, because the four charts and the table don't fit on one screen
-        content = QWidget()
-        content.setObjectName("resultsContent")
-        content.setStyleSheet(f"QWidget#resultsContent {{ background-color: {COLORS['background']}; }}")
+        self.content = QWidget()
+        self.content.setObjectName("resultsContent")
+        self.content.setStyleSheet(f"QWidget#resultsContent {{ background-color: {COLORS['background']}; }}")
 
-        self.results_layout = QVBoxLayout(content)
+        self.results_layout = QVBoxLayout(self.content)
         self.results_layout.setContentsMargins(20, 20, 20, 20)
         self.results_layout.setSpacing(18)
 
         scroll_area = QScrollArea()
         scroll_area.setWidgetResizable(True)
         scroll_area.setFrameShape(QScrollArea.Shape.NoFrame)
-        scroll_area.setWidget(content)
+        scroll_area.setWidget(self.content)
 
         outer_layout = QVBoxLayout(self)
         outer_layout.setContentsMargins(0, 0, 0, 0)
@@ -161,10 +169,14 @@ class ResultsScreen(QWidget):
         self.export_button = make_button("Export to CSV")
         self.export_button.clicked.connect(self.export_csv)
 
+        self.report_button = make_button("Make Report")
+        self.report_button.clicked.connect(self.make_report)
+
         header_layout.addWidget(self.history_label)
         header_layout.addStretch()
         header_layout.addWidget(self.check_correctness_button)
         header_layout.addWidget(self.export_button)
+        header_layout.addWidget(self.report_button)
         self.results_layout.addWidget(header_row)
 
         self.history_table = make_table([], HISTORY_HEADERS)
@@ -242,19 +254,23 @@ class ResultsScreen(QWidget):
             color=COLORS["primary"],
             label="Measured",
         )
-        speedup_ax.plot(
-            workers,
-            ideal,
-            linestyle="--",
-            color=COLORS["muted_text"],
-            label="Ideal",
-        )
+        if ENABLE_BASELINE:
+            speedup_ax.plot(
+                workers,
+                ideal,
+                linestyle="--",
+                color=COLORS["muted_text"],
+                label="Ideal",
+            )
         speedup_ax.set_title("Speedup")
         speedup_ax.legend()
 
         efficiency_ax.plot(workers, efficiency, marker="o", color=COLORS["accent"])
-        efficiency_ax.axhline(1.0, linestyle="--", color=COLORS["muted_text"])
-        efficiency_ax.set_ylim(0, max(1.1, max(efficiency) * 1.1))
+
+        if ENABLE_BASELINE:
+            efficiency_ax.axhline(1.0, linestyle="--", color=COLORS["muted_text"])
+            efficiency_ax.set_ylim(0, max(1.1, max(efficiency) * 1.1))
+        
         efficiency_ax.set_title("Efficiency")
 
         for ax in (speedup_ax, efficiency_ax):
@@ -390,11 +406,18 @@ class ResultsScreen(QWidget):
                 run["peak_ram_mb"],
                 text_or_dash(run["iterations"]),
                 run["timestamp"],
+                run.get("ssd", None)
             ]
             for column, value in enumerate(values):
                 item = QTableWidgetItem(str(value))
                 item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 self.history_table.setItem(row, column, item)
+
+        table = self.history_table
+        needed = table.horizontalHeader().height() + table.verticalHeader().length() + 2 * table.frameWidth()
+
+        table.setMinimumHeight(max(300, needed))   # grow so no row needs the table's own scrollbar                
+            
 
     def export_csv(self):
         folder = QFileDialog.getExistingDirectory(self, "Select Export Folder")
@@ -466,7 +489,29 @@ class ResultsScreen(QWidget):
                 "The centroids are not the same.",
                 icon=QMessageBox.Icon.Information,
             )
+            
+            
+    def make_report(self):
+        """Saves a picture of the whole results page as report_<timestamp>.pdf."""
+        
+        pixmap = self.content.grab()           # the full scrolled page, not just the visible part
+        size = pixmap.deviceIndependentSize()  # size in normal pixels (handles high-DPI screens)
 
+        name = f"Report_{datetime.now():%m-%d_%H-%M-%S}.pdf"
+        path = REPORT_PATH + name
+
+        writer = QPdfWriter(str(path))
+        writer.setResolution(96)               # 1 pixel = 1 unit, so no scaling is needed
+        writer.setPageMargins(QMarginsF(0, 0, 0, 0))
+        # one long page the same size as the screenshot (96 px = 72 points)
+        writer.setPageSize(QPageSize(QSizeF(size.width() * 0.75, size.height() * 0.75), QPageSize.Unit.Point))
+
+        painter = QPainter(writer)
+        painter.drawPixmap(QRectF(0, 0, size.width(), size.height()), pixmap, QRectF(pixmap.rect()))
+        painter.end()                          # the PDF is only written once this is called
+
+        show_message(self, "PDF saved", f"Saved to {path}", icon=QMessageBox.Icon.Information)
+        
     # ---------- ID Widgets ----------
 
     def get_id_input(self, chart):

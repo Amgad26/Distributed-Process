@@ -88,13 +88,14 @@ class MonitoringEngine:
 
             worker["busy_time"] += record["end"] - record["start"]
     
-    def final_report(self, iterations, centroids):
+    def final_report(self, iterations, centroids, ssd=None):
         """The algorithm calls this once, when K-Means finishes:
         how many iterations it needed"""
         with self.lock:
             # int() turn numpy numbers into plain Python ones, so they can be saved to JSON
             self.iterations = int(iterations)
             self.centroids = centroids
+            self.ssd = ssd
 
     # ---------- CPU / RAM sampling (runs in its own thread) ----------
 
@@ -135,7 +136,8 @@ class MonitoringEngine:
                 "stopped": self.stopped,
                 "records": list(self.records),   # every task record (copy of the list)
                 "iterations": self.iterations,
-                "centroids": self.centroids
+                "centroids": self.centroids,
+                "ssd": self.ssd
             }
 
     # ---------- data going to the screen ----------
