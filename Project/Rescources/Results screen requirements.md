@@ -36,6 +36,7 @@ Each experiment dictionary must include these keys:
 | `total_time` | `float` | `0.192` | Total execution time in seconds |
 | `peak_ram_mb` | `float` | `192.2` | Peak memory usage in MB |
 | `iterations` | `int` or `None` | `19` | Displays as `"-"` if `None` |
+| `centroids` | `list` or `None` | `list of pairs` | Doesn't get displayed, only used for the checks |
 
 *(Extra fields such as `clusters`, `seed`, `centroids`, `scheduling`, `load_balancing`, `fault_tolerance`, `tasks_completed`, and `tasks_failed` are safe to include and will be ignored by the table.)*
 

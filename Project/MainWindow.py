@@ -31,7 +31,7 @@ class MainWindow(QMainWindow):
         height = int(screen.height() * 0.65)
         self.setMinimumSize(width, height)
         
-        self.setWindowIcon(QIcon("Rescources/Icons/Logo 1.ico"))
+        self.setWindowIcon(QIcon("Project/Rescources/Icons/Logo 1.ico"))
 
         self.results_engine = ResultsEngine()  
         self.current_config = None  # will hold the config of the current experiment (for Results)

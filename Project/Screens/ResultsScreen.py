@@ -24,6 +24,7 @@ from GUIBuilder import (
     make_label,
     make_table,
     show_message,
+    make_spin_box
 )
 
 HISTORY_HEADERS = [
@@ -97,23 +98,39 @@ class ResultsScreen(QWidget):
         # one matplotlib figure per chart, found by key: self.figures["time"]
         self.figures = {}
         self.canvases = {}
+        self.id_inputs = {}
 
         for key, title, description in charts:
-            figure = Figure(figsize = (8, 3), dpi = 100, facecolor = COLORS["surface"], layout = "constrained")
+            figure = Figure(figsize=(8, 3), dpi=100, facecolor=COLORS["surface"], layout="constrained")
             canvas = FigureCanvasQTAgg(figure)
             canvas.setMinimumHeight(320)
             self.figures[key] = figure
             self.canvases[key] = canvas
 
+            widget_panel = QWidget()
+            widget_layout = QHBoxLayout(widget_panel)
+
+            id_input = make_spin_box(1, 1, 10000, 90)
+            self.id_inputs[key] = id_input
+
+            choose_id_button = make_button("Choose experiment ID")
+            choose_id_button.clicked.connect(lambda _checked=False, k=key: self.get_id_input(k))
+
+            widget_layout.addStretch()
+            widget_layout.addWidget(id_input)
+            widget_layout.addWidget(choose_id_button)
+
             card = make_card(
                 title, description,
-                SIZES["heading_font_size"], SIZES["label_font_size"],
+                SIZES["title_font_size"], SIZES["heading_font_size"],
                 COLORS["label_text"], COLORS["subtitle_text"],
-                title_alignment = Qt.AlignmentFlag.AlignLeft,
-                description_alignment = Qt.AlignmentFlag.AlignLeft,
-                widget = canvas,
+                title_alignment=Qt.AlignmentFlag.AlignLeft,
+                description_alignment=Qt.AlignmentFlag.AlignLeft,
+                widget=canvas,
+                title_widget=widget_panel
             )
             self.results_layout.addWidget(card)
+            
 
     def create_history_table(self):
         # header row: title on the left, export button on the right
@@ -371,3 +388,22 @@ class ResultsScreen(QWidget):
             show_message(self, "Bad",
                         "The centroids are not the same.",
                         icon = QMessageBox.Icon.Information)
+
+    # ---------- ID Widgets ----------
+    def get_id_input(self, chart):
+        exp_id = self.id_inputs[chart].value()
+        data = self.results_engine.load_chart(chart, exp_id)
+
+        data = self.results_engine.load_chart(chart, exp_id)
+        
+        match chart:
+            case "time":
+                self.draw_time_chart(data)
+            case "speedup":
+                self.draw_speedup_chart(data)
+            case "chunk":
+                self.draw_chunk_chart(data)
+            case "timeline":
+                self.draw_timeline_chart(data)
+
+        print(chart, exp_id, data)

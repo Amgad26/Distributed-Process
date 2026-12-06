@@ -74,7 +74,7 @@ class DummyResultsEngine:
     def load_history(self):
         return self.history
 
-    def load_chart(self, chart_name):
+    def load_chart(self, chart_name, id=None):
         if chart_name == "report_time":
             return {
                 "rows": [

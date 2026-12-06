@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
+    QHBoxLayout,
     QWidget,
 )
 
@@ -27,7 +28,9 @@ EXECUTION_MODES = ["Sequential", "Multi-Core", "Distributed"]
 
 SIZES = {
     "button_width": 150,
+    "button_width_title": 190,
     "button_height": 40,
+    "big_title_font_size": 29,  # the big title on the dashboard
     "title_font_size": 24,      # screen titles ("Execution monitoring")
     "subtitle_font_size": 14,   # the grey line under the title
     "label_font_size": 13,      # normal text, form labels, table cells
@@ -262,7 +265,7 @@ def make_button(
     button = QPushButton(text)
     button.setMinimumSize(SIZES["button_width"], SIZES["button_height"])
     if not fill_the_space:
-        button.setMaximumSize(SIZES["button_width"], SIZES["button_height"])
+        button.setMaximumSize(SIZES["button_width_title"], SIZES["button_height"])
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     button.setStyleSheet(f"""
         QPushButton {{
@@ -297,6 +300,7 @@ def make_card(
     title_alignment = Qt.AlignmentFlag.AlignCenter,
     description_alignment = Qt.AlignmentFlag.AlignCenter,
     widget = None,
+    title_widget = None
 ):
     """Create a white dashboard card with a subtle border."""
     card = QFrame()
@@ -322,8 +326,25 @@ def make_card(
     )
     description_label.setWordWrap(True)
 
-    layout.addWidget(title_label)
-    layout.addWidget(description_label)
+    if title_widget is not None:
+        title_panel = QWidget()
+        title_layout = QHBoxLayout(title_panel)
+
+        title_description_panel = QWidget()
+        title_description_layout = QVBoxLayout(title_description_panel)
+        
+        title_description_layout.addWidget(title_label)
+        title_description_layout.addWidget(description_label)
+        
+        title_layout.addWidget(title_description_panel)
+        title_layout.addWidget(title_widget)
+            
+        layout.addWidget(title_panel)
+        
+    else:
+        layout.addWidget(title_label)
+        layout.addWidget(description_label)
+        
     if widget is not None:
         layout.addWidget(widget)
     return card
@@ -384,12 +405,17 @@ def make_line_edit(text="", placeholder=""):
 
     return line_edit
 
-def make_spin_box(value=0, minimum=0, maximum=1000000):
+def make_spin_box(value=0, minimum=0, maximum=1000000, width=None, height=None):
     spin_box = QSpinBox()
 
     spin_box.setRange(minimum, maximum)
     spin_box.setValue(value)
     spin_box.setStyleSheet(INPUT_STYLE)
+
+    if width is not None:
+        spin_box.setFixedWidth(width)
+    if height is not None:
+        spin_box.setFixedHeight(height)
 
     return spin_box
 
