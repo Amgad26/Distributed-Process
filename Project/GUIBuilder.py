@@ -3,15 +3,18 @@ from PyQt6.QtGui import QColor, QPalette
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDialog,
     QDoubleSpinBox,
     QFrame,
     QLabel,
     QLineEdit,
+    QMessageBox,
     QPushButton,
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
+    QHBoxLayout,
     QWidget,
 )
 
@@ -25,7 +28,9 @@ EXECUTION_MODES = ["Sequential", "Multi-Core", "Distributed"]
 
 SIZES = {
     "button_width": 150,
+    "button_width_title": 190,
     "button_height": 40,
+    "big_title_font_size": 29,  # the big title on the dashboard
     "title_font_size": 24,      # screen titles ("Execution monitoring")
     "subtitle_font_size": 14,   # the grey line under the title
     "label_font_size": 13,      # normal text, form labels, table cells
@@ -260,7 +265,7 @@ def make_button(
     button = QPushButton(text)
     button.setMinimumSize(SIZES["button_width"], SIZES["button_height"])
     if not fill_the_space:
-        button.setMaximumSize(SIZES["button_width"], SIZES["button_height"])
+        button.setMaximumSize(SIZES["button_width_title"], SIZES["button_height"])
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     button.setStyleSheet(f"""
         QPushButton {{
@@ -295,6 +300,7 @@ def make_card(
     title_alignment = Qt.AlignmentFlag.AlignCenter,
     description_alignment = Qt.AlignmentFlag.AlignCenter,
     widget = None,
+    title_widget = None
 ):
     """Create a white dashboard card with a subtle border."""
     card = QFrame()
@@ -320,8 +326,25 @@ def make_card(
     )
     description_label.setWordWrap(True)
 
-    layout.addWidget(title_label)
-    layout.addWidget(description_label)
+    if title_widget is not None:
+        title_panel = QWidget()
+        title_layout = QHBoxLayout(title_panel)
+
+        title_description_panel = QWidget()
+        title_description_layout = QVBoxLayout(title_description_panel)
+        
+        title_description_layout.addWidget(title_label)
+        title_description_layout.addWidget(description_label)
+        
+        title_layout.addWidget(title_description_panel)
+        title_layout.addWidget(title_widget)
+            
+        layout.addWidget(title_panel)
+        
+    else:
+        layout.addWidget(title_label)
+        layout.addWidget(description_label)
+        
     if widget is not None:
         layout.addWidget(widget)
     return card
@@ -382,12 +405,17 @@ def make_line_edit(text="", placeholder=""):
 
     return line_edit
 
-def make_spin_box(value=0, minimum=0, maximum=1000000):
+def make_spin_box(value=0, minimum=0, maximum=1000000, width=None, height=None):
     spin_box = QSpinBox()
 
     spin_box.setRange(minimum, maximum)
     spin_box.setValue(value)
     spin_box.setStyleSheet(INPUT_STYLE)
+
+    if width is not None:
+        spin_box.setFixedWidth(width)
+    if height is not None:
+        spin_box.setFixedHeight(height)
 
     return spin_box
 
@@ -515,3 +543,75 @@ def read_input_value(widget):
     if isinstance(widget, QLineEdit):
         return widget.text()
     return None
+
+def show_message(parent, title, message, icon=QMessageBox.Icon.Warning, cancel_button=False):
+    box = QMessageBox(parent)
+    box.setWindowTitle(title)
+    box.setText(message)
+    box.setIcon(icon)
+
+    box.setStyleSheet(f"""
+        QMessageBox {{
+            background-color: {COLORS['background']};
+        }}
+        QLabel {{
+            color: {COLORS['label_text']};
+            font-size: {SIZES['label_font_size']}px;
+        }}
+    """)
+
+    ok_button = make_button("OK")
+    box.addButton(ok_button, QMessageBox.ButtonRole.AcceptRole)
+
+    if cancel_button:
+        cancel = make_button("Cancel")
+        box.addButton(cancel, QMessageBox.ButtonRole.RejectRole)
+
+    box.exec()
+    return box.clickedButton() is ok_button
+
+class SpinnerDialog(QDialog):
+    def __init__(self, title, rows, message=None, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(title)
+        self.setStyleSheet(f"""
+            QDialog {{
+                background-color: {COLORS['background']};
+            }}
+        """)
+
+        layout = QVBoxLayout(self)
+
+        if message:
+            layout.addWidget(make_label(
+                message,
+                SIZES["label_font_size"],
+                COLORS["label_text"],
+                bold_type="normal",
+                alignment=Qt.AlignmentFlag.AlignCenter,
+            ))
+
+        self.spin_boxes = []
+        for label_text, default, low, high in rows:
+            layout.addWidget(make_label(
+                label_text,
+                SIZES["label_font_size"],
+                COLORS["label_text"],
+                bold_type="normal",
+                alignment=Qt.AlignmentFlag.AlignLeft,
+            ))
+            box = make_spin_box(default, low, high)
+            self.spin_boxes.append(box)
+            layout.addWidget(box)
+
+        ok_button = make_button("OK", fill_the_space=True)
+        ok_button.clicked.connect(self.accept)
+        ok_button.setDefault(True)
+        layout.addWidget(ok_button)
+
+def ask_values(title, rows, message=None, parent=None):
+    """Returns a list of spinner values, or None if the dialog was closed."""
+    dialog = SpinnerDialog(title, rows, message, parent)
+    if dialog.exec() != QDialog.DialogCode.Accepted:
+        return None
+    return [box.value() for box in dialog.spin_boxes]

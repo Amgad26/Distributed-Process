@@ -1,39 +1,30 @@
-"""
-1) make back button ✓
-2) make generate dataset logic ✓
-3) ui adjustments on configuration screen ✓
-4) make upload dataset logic open file browser (take csv only) maybe make it as a dataframe and store it in a variable or numPy array ✓
-5) remove execution mode combo box ✓
-6) redesign the dashboard screen
-7) name the application "Distributed Algorithm" ✓
-8) choose an icon for the application ico. type file ✓
-"""
 import os
 
 import numpy as np
-from AlgorithmParameter import ALGORITHM_PARAMETERS, EXECUTION_PARAMETERS
-from GUIBuilder import (
-    COLORS,
-    EXECUTION_MODES,
-    SIZES,
-    clear_layout,
-    fill_parameter_grid,
-    make_button,
-    make_card,
-    make_label,
-    make_spin_box,
-    read_input_value,
-)
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QComboBox,
-    QDialog,
     QFileDialog,
     QGridLayout,
     QHBoxLayout,
     QMessageBox,
     QVBoxLayout,
     QWidget,
+)
+
+from AlgorithmParameter import ALGORITHM_PARAMETERS, EXECUTION_PARAMETERS
+from GUIBuilder import (
+    COLORS,
+    EXECUTION_MODES,
+    SIZES,
+    ask_values,
+    clear_layout,
+    fill_parameter_grid,
+    make_button,
+    make_card,
+    make_label,
+    read_input_value,
+    show_message,
 )
 
 SEQUENTIAL, MULTI_CORE, DISTRIBUTED = EXECUTION_MODES
@@ -240,26 +231,51 @@ class ConfigurationScreen(QWidget):
         # this method return two things (file path, file filter)
         path, _ = QFileDialog.getOpenFileName(self, "Select CSV File", "/", "CSV Files (*.csv)")
         if not path:
-            return self.show_message("No file selected", "Please select a CSV file to upload.")
-        
-        self.DATASET_PATH = path
-        self.dataset = np.loadtxt(self.DATASET_PATH, delimiter=",", skiprows=1)
-        
-        self.dataset_changed.emit(f"{os.path.basename(path)} ({len(self.dataset):,} points)")
-        self.show_message("Dataset uploaded", f"Dataset uploaded successfully from {self.DATASET_PATH}." , icon = QMessageBox.Icon.Information)
+            # self.show_message("No file selected", "Please select a CSV file to upload.")
+            return
 
-        
+        try:
+            data = np.loadtxt(path, delimiter=",", skiprows=1, ndmin=2)
+        except Exception as e:
+            show_message(self, "Invalid file", f"Could not read the CSV file:\n{e}")
+            return
+
+        if not (100 <= len(data) <= 1_000_000):
+            show_message(self, "Invalid dataset size",
+                            f"The dataset has {len(data):,} points. "
+                            "It must contain between 100 and 1,000,000 points.")
+            return
+
+        self.DATASET_PATH = path
+        self.dataset = data
+        self.dataset_changed.emit(f"{os.path.basename(path)} ({len(data):,} points)")
+        show_message(self, "Dataset uploaded",
+                        f"Dataset uploaded successfully from {path}.",
+                        icon = QMessageBox.Icon.Information)
+
     def generate_dataset(self):
-        dialog = self.CustomDialog()
-        if dialog.exec() == QDialog.DialogCode.Accepted:
-            num_points = dialog.spin_box.value()
-            range_min = dialog.min_box.value()
-            range_max = dialog.max_box.value()
-            self.dataset = np.random.randint(min(range_min, range_max), max(range_min, range_max), size=(num_points, 2), )
-            self.DATASET_PATH = f"Generated: {num_points} points in range [{range_min}, {range_max}]"
-            
-            self.dataset_changed.emit(f"Generated ({num_points:,} points, range [{range_min}, {range_max}])")
-            self.show_message("Dataset generated", f"Dataset generated successfully with {num_points} points in range [{range_min}, {range_max}]." , icon = QMessageBox.Icon.Information)
+        values = ask_values(
+            "Generate Dataset",
+            rows=[
+                ("Number of points", 1000, 100, 1_000_000),
+                ("Range minimum", 0, -10000, 10000),
+                ("Range maximum", 1000, -10000, 1_000_000),
+            ],
+            message = "Choose the number of points and the range of values",
+            parent = self,
+        )
+        
+        if values is None:
+            return
+        
+        num_points, low, high = values
+        range_min, range_max = min(low, high), max(low, high)
+        
+        self.dataset = np.random.randint(min(range_min, range_max), max(range_min, range_max), size=(num_points, 2), )
+        self.DATASET_PATH = f"Generated: {num_points} points in range [{range_min}, {range_max}]"
+        
+        self.dataset_changed.emit(f"Generated ({num_points:,} points, range [{range_min}, {range_max}])")
+        show_message(self, "Dataset generated", f"Dataset generated successfully with {num_points} points in range [{range_min}, {range_max}]." , icon = QMessageBox.Icon.Information)
 
         # # checking if the dataset file already exists
         # if not exists("Project/SavedResults/test_dataset.csv"):
@@ -268,35 +284,9 @@ class ConfigurationScreen(QWidget):
         #         for point in self.dataset:
         #             f.write(f"{point[0]},{point[1]}\n")
             
-    def show_message(self, title, message, icon = QMessageBox.Icon.Warning , cancel_button = False):
-        box = QMessageBox(self)
-        box.setWindowTitle(title)
-        box.setText(message)
-        box.setIcon(icon)
-
-        box.setStyleSheet(f"""
-            QMessageBox {{
-                background-color: {COLORS['background']};
-            }}
-            QLabel {{
-                color: {COLORS['label_text']};
-                font-size: {SIZES['label_font_size']}px;
-            }}
-        """)
-
-        ok_button = make_button("OK")
-        box.addButton(ok_button, QMessageBox.ButtonRole.AcceptRole)
-
-        if cancel_button:
-            cancel_button = make_button("Cancel")
-            box.addButton(cancel_button, QMessageBox.ButtonRole.RejectRole)
-
-        box.exec()
-        return box.clickedButton() == ok_button
-            
     def on_next_clicked(self):
         if self.dataset is None:
-            self.show_message("No Dataset", "Please generate or upload a dataset first.")
+            show_message(self, "No Dataset", "Please generate or upload a dataset first.")
             return
         
         # if not self.validate_inputs():
@@ -333,44 +323,3 @@ class ConfigurationScreen(QWidget):
             "parameters": {k: read_input_value(w) for k, w in self.parameter_inputs.items()},
             "execution": {k: read_input_value(w) for k, w in self.execution_inputs.items()},
         }
-        
-    class CustomDialog(QDialog):
-        def __init__(self):
-            super().__init__()
-            
-            self.setWindowTitle("Generate Dataset")
-            
-            self.setStyleSheet(f"""
-                QDialog {{
-                    background-color: {COLORS['background']};
-                }}
-            """)
-            
-            self.ok_button = make_button("OK" , fill_the_space = True)
-            self.ok_button.clicked.connect(self.accept)
-            self.ok_button.setDefault(True)
-            
-            self.dialog_layout = QVBoxLayout()
-            message = make_label(
-                "Choose the number of points to generate for the dataset and the range of values (min, max)",
-                SIZES["label_font_size"],
-                COLORS["label_text"],
-                bold_type = "normal",
-                alignment = Qt.AlignmentFlag.AlignCenter,
-            )
-            
-            self.spin_box = make_spin_box(1000 , 100 , 1_000_000)
-            
-            self.range_widget = QWidget()
-            self.range_layout = QHBoxLayout(self.range_widget)
-            self.min_box = make_spin_box(0, -10000, 10000)
-            self.max_box = make_spin_box(1000, -1000, 1_000_000)
-            self.range_layout.addWidget(self.min_box)
-            self.range_layout.addWidget(self.max_box)
-            
-            self.dialog_layout.addWidget(message)
-            self.dialog_layout.addWidget(self.spin_box)
-            self.dialog_layout.addWidget(self.range_widget)
-            self.dialog_layout.addWidget(self.ok_button)
-            
-            self.setLayout(self.dialog_layout)

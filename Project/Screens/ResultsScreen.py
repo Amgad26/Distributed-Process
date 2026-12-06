@@ -1,25 +1,30 @@
-from GUIBuilder import (
-    COLORS,
-    SIZES,
-    make_button,
-    make_card,
-    make_label,
-    make_table,
-)
-
+import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
-
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QAbstractItemView,
     QFileDialog,
     QHBoxLayout,
     QHeaderView,
+    QMessageBox,
     QScrollArea,
     QTableWidgetItem,
     QVBoxLayout,
     QWidget,
+)
+
+from Engines.OldResultsEngine import ResultsEngine
+from GUIBuilder import (
+    COLORS,
+    SIZES,
+    ask_values,
+    make_button,
+    make_card,
+    make_label,
+    make_table,
+    show_message,
+    make_spin_box
 )
 
 HISTORY_HEADERS = [
@@ -93,23 +98,39 @@ class ResultsScreen(QWidget):
         # one matplotlib figure per chart, found by key: self.figures["time"]
         self.figures = {}
         self.canvases = {}
+        self.id_inputs = {}
 
         for key, title, description in charts:
-            figure = Figure(figsize = (8, 3), dpi = 100, facecolor = COLORS["surface"], layout = "constrained")
+            figure = Figure(figsize=(8, 3), dpi=100, facecolor=COLORS["surface"], layout="constrained")
             canvas = FigureCanvasQTAgg(figure)
             canvas.setMinimumHeight(320)
             self.figures[key] = figure
             self.canvases[key] = canvas
 
+            widget_panel = QWidget()
+            widget_layout = QHBoxLayout(widget_panel)
+
+            id_input = make_spin_box(1, 1, 10000, 90)
+            self.id_inputs[key] = id_input
+
+            choose_id_button = make_button("Choose experiment ID")
+            choose_id_button.clicked.connect(lambda _checked=False, k=key: self.get_id_input(k))
+
+            widget_layout.addStretch()
+            widget_layout.addWidget(id_input)
+            widget_layout.addWidget(choose_id_button)
+
             card = make_card(
                 title, description,
-                SIZES["heading_font_size"], SIZES["label_font_size"],
+                SIZES["title_font_size"], SIZES["heading_font_size"],
                 COLORS["label_text"], COLORS["subtitle_text"],
-                title_alignment = Qt.AlignmentFlag.AlignLeft,
-                description_alignment = Qt.AlignmentFlag.AlignLeft,
-                widget = canvas,
+                title_alignment=Qt.AlignmentFlag.AlignLeft,
+                description_alignment=Qt.AlignmentFlag.AlignLeft,
+                widget=canvas,
+                title_widget=widget_panel
             )
             self.results_layout.addWidget(card)
+            
 
     def create_history_table(self):
         # header row: title on the left, export button on the right
@@ -123,11 +144,15 @@ class ResultsScreen(QWidget):
             COLORS["label_text"],
             bold_type = "bold",
         )
+        self.check_correctness_button = make_button("Check Correctness")
+        self.check_correctness_button.clicked.connect(self.check_correctness)
+
         self.export_button = make_button("Export to CSV")
         self.export_button.clicked.connect(self.export_csv)
 
         header_layout.addWidget(self.history_label)
         header_layout.addStretch()
+        header_layout.addWidget(self.check_correctness_button)
         header_layout.addWidget(self.export_button)
         self.results_layout.addWidget(header_row)
 
@@ -173,7 +198,7 @@ class ResultsScreen(QWidget):
 
         colors = [BAR_COLORS[i % len(BAR_COLORS)] for i in range(len(rows))]
         bars = ax.bar([row["label"] for row in rows], [row["time"] for row in rows], color = colors)
-        ax.bar_label(bars, fmt = "%.1f s", color = COLORS["label_text"])
+        ax.bar_label(bars, fmt = "%.3f s", color = COLORS["label_text"])
         ax.set_ylabel("Time (s)")
 
         self.finish_chart("time")
@@ -239,7 +264,7 @@ class ResultsScreen(QWidget):
         self.finish_chart("chunk")
 
     def draw_timeline_chart(self, data):
-        """Chart 4: one row per worker, one bar per task (the first tasks of one run)."""
+        """Chart 4: worker timeline with task labels."""
         rows = data["rows"] if data else []
         if not rows:
             self.show_no_data("timeline")
@@ -249,23 +274,21 @@ class ResultsScreen(QWidget):
         figure.clear()
         ax = figure.add_subplot(111)
 
-        # each row of the data is [task_id, worker, start, end, status]
-        worker_names = sorted({row[1] for row in rows}, key = lambda name: int(name[1:]))
-        for index, name in enumerate(worker_names):
-            done = [(row[2], row[3] - row[2]) for row in rows if row[1] == name and row[4] == "done"]
-            failed = [(row[2], row[3] - row[2]) for row in rows if row[1] == name and row[4] != "done"]
-            ax.broken_barh(done, (index - 0.4, 0.8), facecolors = COLORS["primary"])
-            ax.broken_barh(failed, (index - 0.4, 0.8), facecolors = COLORS["danger"])
+        workers = sorted({row[1] for row in rows}, key=lambda name: str(name))
+        y_pos = {name: i for i, name in enumerate(workers)}
 
-        ax.set_yticks(range(len(worker_names)))
-        ax.set_yticklabels(worker_names)
-        ax.invert_yaxis()   # W1 on top
+        for task_id, worker, start, end, status in rows:
+            duration = end - start
+            color = COLORS["primary"] if status == "done" else COLORS["danger"]
+            ax.barh(y_pos[worker], duration, left=start, height=0.5, color=color, edgecolor=COLORS["border"], linewidth=0.5)
+            ax.text(start + duration / 2, y_pos[worker], str(task_id), ha="center", va="center", fontsize=8, color="white")
+
+        ax.set_yticks(range(len(workers)))
+        ax.set_yticklabels(workers)
+        ax.invert_yaxis()
         ax.set_xlabel("Time (s)")
-        ax.set_title(f"{data['mode']}, {data['workers']} workers, first {len(rows)} tasks",
-                     fontsize = 10, color = COLORS["subtitle_text"])
-
         self.finish_chart("timeline")
-
+    
     # ---------- chart helpers ----------
 
     def show_no_data(self, key):
@@ -318,4 +341,69 @@ class ResultsScreen(QWidget):
         path, _ = QFileDialog.getSaveFileName(self, "Export history", "history.csv", "CSV files (*.csv)")
         if path:
             self.results_engine.export_csv(path)
+            
+    def check_correctness(self):
+        values = ask_values(
+            "Check Correctness",
+            rows = [
+                ("First experiment ID", 1, 1, 1_000_000),
+                ("Second experiment ID", 1, 1, 1_000_000),
+            ],
+            message = "Choose two experiments from the history table to compare their results.\n"
+                    "Both must have been run on the same dataset.",
+            parent = self,
+        )
+        if values is None:
+            return
 
+        id_one, id_two = values
+
+        if id_one == id_two:
+            show_message(self, "Invalid selection", "Please choose two different IDs.")
+            return
+
+        experiments = ResultsEngine().load_history()
+        by_id = {exp["id"]: exp for exp in experiments}
+
+        if id_one not in by_id or id_two not in by_id:
+            show_message(self, "ID not found", "One of the IDs is not in the history table.")
+            return
+
+        c1 = by_id[id_one]["centroids"]
+        c2 = by_id[id_two]["centroids"]
+
+        if len(c1) != len(c2):
+            show_message(self, "Cannot compare",
+                        f"The experiments used different cluster counts ({len(c1)} vs {len(c2)}).")
+            return
+
+        c1 = np.array(sorted(c1))
+        c2 = np.array(sorted(c2))
+
+        if np.allclose(c1, c2, rtol=1e-6, atol=1e-6):
+            show_message(self, "Very Good",
+                        "The centroids from are the same.",
+                        icon = QMessageBox.Icon.Information)
+        else:
+            show_message(self, "Bad",
+                        "The centroids are not the same.",
+                        icon = QMessageBox.Icon.Information)
+
+    # ---------- ID Widgets ----------
+    def get_id_input(self, chart):
+        exp_id = self.id_inputs[chart].value()
+        data = self.results_engine.load_chart(chart, exp_id)
+
+        data = self.results_engine.load_chart(chart, exp_id)
+        
+        match chart:
+            case "time":
+                self.draw_time_chart(data)
+            case "speedup":
+                self.draw_speedup_chart(data)
+            case "chunk":
+                self.draw_chunk_chart(data)
+            case "timeline":
+                self.draw_timeline_chart(data)
+
+        print(chart, exp_id, data)
