@@ -4,13 +4,11 @@ import queue
 import time
 from dataclasses import dataclass
 
+import distributed
 import numpy as np
-
-from Algorithms.KMeans import KMeans       
+from Algorithms.KMeans import KMeans
 from youssef_chunking import make_chunks
 from youssef_load_balancing import measure_speeds, split_by_speed, split_equal
-
-import distributed
 
 SCHEDULING_TYPES = ("static", "dynamic")
 

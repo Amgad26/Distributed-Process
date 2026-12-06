@@ -9,11 +9,15 @@ import os
 import unittest
 
 import numpy as np
-
-from Algorithms.KMeans import KMeans
 import youssef_scheduling as scheduling
+from Algorithms.KMeans import KMeans
 from youssef_chunking import make_chunks
-from youssef_load_balancing import imbalance_ratio, run_metrics, split_by_speed, split_equal
+from youssef_load_balancing import (
+    imbalance_ratio,
+    run_metrics,
+    split_by_speed,
+    split_equal,
+)
 
 RUN_SLOW = os.environ.get("RUN_SLOW") == "1"
 

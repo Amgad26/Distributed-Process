@@ -16,10 +16,9 @@ import time
 from dataclasses import replace
 
 import numpy as np
-
+import youssef_scheduling as scheduling
 from Algorithms.KMeans import KMeans
 from Engines.MonitoringEngine import MonitoringEngine
-import youssef_scheduling as scheduling
 from youssef_load_balancing import busy_times, run_metrics
 
 REPETITIONS = 3
