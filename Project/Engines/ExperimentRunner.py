@@ -4,6 +4,7 @@ from math import ceil
 from Engines.MonitoringEngine import MonitoringEngine
 from youssef_scheduling import run_kmeans_with_scheduling
 
+
 def calculate_total_tasks(config):
     """How many tasks the whole experiment will have at most (used by the progress bar).
 

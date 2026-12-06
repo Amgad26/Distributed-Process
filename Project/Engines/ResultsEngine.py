@@ -3,6 +3,7 @@ import hashlib
 import json
 from datetime import datetime
 from pathlib import Path
+
 import numpy as np
 from numpy.random import randint
 
@@ -310,7 +311,12 @@ class ResultsEngine:
             return res
         else:
             res = {"mode": base_run["mode"], "workers": base_run["workers"], "rows": []}
+<<<<<<< HEAD
+            # print(self.workers_data.get(run_id, [])[:MAX_TIMELINE_TASKS])
+            for t_id, w_id, start, end, status, *_ in self.workers_data.get(run_id, [])[:MAX_TIMELINE_TASKS]:
+=======
             for t_id, w_id, start, end, status, _error in self.workers_data.get(run_id, [])[:max_timeline_taks]:
+>>>>>>> 5d305f9c3f52b96074a9557ef82c870e8da4111b
                 res["rows"].append([t_id, w_id, start, end, status])
             return res
 
