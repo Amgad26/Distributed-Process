@@ -1,4 +1,3 @@
-from GUIBuilder import COLORS, SIZES, make_label, make_navigation_panel
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
@@ -11,9 +10,10 @@ from PyQt6.QtWidgets import (
 )
 
 from Engines.ExperimentRunner import experiment_start
+
 # from Engines.OldResultsEngine import ResultsEngine
 from Engines.FakeEngine import DummyResultsEngine as ResultsEngine
-
+from GUIBuilder import COLORS, SIZES, make_label, make_navigation_panel
 from Screens.AlgorithmsScreen import AlgorithmsScreen
 from Screens.ConfigurationScreen import ConfigurationScreen
 from Screens.DashboardScreen import DashboardScreen
@@ -31,7 +31,7 @@ class MainWindow(QMainWindow):
         height = int(screen.height() * 0.65)
         self.setMinimumSize(width, height)
         
-        self.setWindowIcon(QIcon("Project/Rescources/Icons/Logo 1.ico"))
+        self.setWindowIcon(QIcon("Rescources/Icons/Logo 1.ico"))
 
         self.results_engine = ResultsEngine()  
         self.current_config = None  # will hold the config of the current experiment (for Results)
@@ -131,7 +131,6 @@ class MainWindow(QMainWindow):
         )
         
         self.monitoring_screen.results_clicked.connect(self.open_results)
-
 
     def open_results(self, final_data):
         # save the run (config + measurements) and rebuild the chart files
