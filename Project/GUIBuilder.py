@@ -3,10 +3,12 @@ from PyQt6.QtGui import QColor, QPalette
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDialog,
     QDoubleSpinBox,
     QFrame,
     QLabel,
     QLineEdit,
+    QMessageBox,
     QPushButton,
     QSpinBox,
     QTableWidget,
@@ -515,3 +517,75 @@ def read_input_value(widget):
     if isinstance(widget, QLineEdit):
         return widget.text()
     return None
+
+def show_message(parent, title, message, icon=QMessageBox.Icon.Warning, cancel_button=False):
+    box = QMessageBox(parent)
+    box.setWindowTitle(title)
+    box.setText(message)
+    box.setIcon(icon)
+
+    box.setStyleSheet(f"""
+        QMessageBox {{
+            background-color: {COLORS['background']};
+        }}
+        QLabel {{
+            color: {COLORS['label_text']};
+            font-size: {SIZES['label_font_size']}px;
+        }}
+    """)
+
+    ok_button = make_button("OK")
+    box.addButton(ok_button, QMessageBox.ButtonRole.AcceptRole)
+
+    if cancel_button:
+        cancel = make_button("Cancel")
+        box.addButton(cancel, QMessageBox.ButtonRole.RejectRole)
+
+    box.exec()
+    return box.clickedButton() is ok_button
+
+class SpinnerDialog(QDialog):
+    def __init__(self, title, rows, message=None, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(title)
+        self.setStyleSheet(f"""
+            QDialog {{
+                background-color: {COLORS['background']};
+            }}
+        """)
+
+        layout = QVBoxLayout(self)
+
+        if message:
+            layout.addWidget(make_label(
+                message,
+                SIZES["label_font_size"],
+                COLORS["label_text"],
+                bold_type="normal",
+                alignment=Qt.AlignmentFlag.AlignCenter,
+            ))
+
+        self.spin_boxes = []
+        for label_text, default, low, high in rows:
+            layout.addWidget(make_label(
+                label_text,
+                SIZES["label_font_size"],
+                COLORS["label_text"],
+                bold_type="normal",
+                alignment=Qt.AlignmentFlag.AlignLeft,
+            ))
+            box = make_spin_box(default, low, high)
+            self.spin_boxes.append(box)
+            layout.addWidget(box)
+
+        ok_button = make_button("OK", fill_the_space=True)
+        ok_button.clicked.connect(self.accept)
+        ok_button.setDefault(True)
+        layout.addWidget(ok_button)
+
+def ask_values(title, rows, message=None, parent=None):
+    """Returns a list of spinner values, or None if the dialog was closed."""
+    dialog = SpinnerDialog(title, rows, message, parent)
+    if dialog.exec() != QDialog.DialogCode.Accepted:
+        return None
+    return [box.value() for box in dialog.spin_boxes]
