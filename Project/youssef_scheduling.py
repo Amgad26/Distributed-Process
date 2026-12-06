@@ -1,15 +1,3 @@
-"""Static and dynamic task scheduling for multiprocessing and Dask (brief section 6.1).
-
-STATIC   Before an iteration starts we already decided which worker runs which task.
-DYNAMIC  Tasks wait in a queue; a worker gets the next one when it becomes free.
-
-The whole dataset is sent to every worker ONCE (Pool initializer, or Dask scatter).
-After that a task carries only its chunk range and the current centers.
-
-Every function that runs inside a worker is at the top level of this file, because
-on Windows each new process imports this file again to find it.
-"""
-
 import multiprocessing
 import os
 import queue
@@ -18,7 +6,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from Algorithms.KMeans import KMeans        # the team's K-Means (imports dask)
+from Algorithms.KMeans import KMeans       
 from youssef_chunking import make_chunks
 from youssef_load_balancing import measure_speeds, split_by_speed, split_equal
 
@@ -32,15 +20,15 @@ SCHEDULING_TYPES = ("static", "dynamic")
 # ===========================================================================
 @dataclass
 class RunParams:
-    mode: str = "multiprocessing"     # "multiprocessing" or "dask"
+    mode: str = "multiprocessing"   
     n_clusters: int = 5
     max_iter: int = 100
     seed: int = 42
     n_workers: int = 4
-    chunk_size: int = 1000            # OUR chunk size: data points per task
-    scheduling: str = "dynamic"       # "static" or "dynamic"
+    chunk_size: int = 1000          
+    scheduling: str = "dynamic"      
     load_balancing: bool = False
-    slow_worker_factor: float = 1.0   # EXPERIMENT ONLY: 1.0 = off, 3.0 = worker 1 is 3x slower
+    slow_worker_factor: float = 1.0   
 
 
 def params_from_config(config):
@@ -210,17 +198,8 @@ class MultiprocessingRunner:
 # Dask
 # ===========================================================================
 class DaskRunner:
-    """Runs the tasks on a Dask cluster (a LocalCluster unless a client is given).
 
-    static   every task is pinned to one worker: workers=[address], allow_other_workers=False
-    dynamic  no restriction: Dask's default scheduler decides
-
-    Fault tolerance with static pinning: a task pinned to a dead worker would wait
-    forever. So execute() notices that a pinned worker disappeared, cancels its
-    unfinished tasks and pins them to the workers that are still alive.
-    """
-
-    CHECK_EVERY = 0.5       # seconds between "is my worker still alive?" checks
+    CHECK_EVERY = 0.5   
 
     def __init__(self, points, n_workers, scheduling, slow_worker_factor=1.0, client=None):
         started = time.perf_counter()
