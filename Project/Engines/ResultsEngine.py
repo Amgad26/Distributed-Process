@@ -232,7 +232,7 @@ class ResultsEngine:
     def _find_run(self, run_id):
         return self.history.get(str(run_id))
 
-    def load_chart(self, run_id, key, max_timeline_taks=MAX_TIMELINE_TASKS):
+    def load_chart(self, run_id, key, max_timeline_tasks=MAX_TIMELINE_TASKS):
         run_id = str(run_id)
 
         base_run = self._find_run(run_id)
@@ -312,7 +312,7 @@ class ResultsEngine:
         else:
             res = {"mode": base_run["mode"], "workers": base_run["workers"], "rows": []}
             # print(self.workers_data.get(run_id, [])[:MAX_TIMELINE_TASKS])
-            for t_id, w_id, start, end, status, *_ in self.workers_data.get(run_id, [])[:MAX_TIMELINE_TASKS]:
+            for t_id, w_id, start, end, status, *_ in self.workers_data.get(run_id, [])[:max_timeline_tasks]:
                 res["rows"].append([t_id, w_id, start, end, status])
             return res
 

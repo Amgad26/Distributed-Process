@@ -10,7 +10,7 @@ ALGORITHM_PARAMETERS = {
         {
             "name": "Maximum iterations",
             "type": "integer",
-            "default": 100,
+            "default": 50,
             "minimum": 1,
             "maximum": 1000
         },

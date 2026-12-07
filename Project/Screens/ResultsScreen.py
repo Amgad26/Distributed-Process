@@ -26,6 +26,8 @@ from GUIBuilder import (
     show_message,
 )
 
+from Engines.ResultsEngine import MAX_TIMELINE_TASKS
+
 from datetime import datetime
 from PyQt6.QtCore import QMarginsF, QRectF, QSizeF
 from PyQt6.QtGui import QPageSize, QPainter, QPdfWriter
@@ -150,6 +152,23 @@ class ResultsScreen(QWidget):
                 title_widget=widget_panel,
             )
             self.results_layout.addWidget(card)
+
+        # how many tasks the timeline shows
+        limit_row = QWidget()
+        limit_layout = QHBoxLayout(limit_row)
+        limit_layout.setContentsMargins(0, 0, 0, 10)
+
+        self.timeline_limit_input = make_spin_box(MAX_TIMELINE_TASKS, 1, 5000, 90)
+
+        limit_layout.addStretch()
+        limit_layout.addWidget(make_label(
+            "Tasks shown in timeline",
+            SIZES["heading_font_size"],
+            COLORS["label_text"],
+        ))
+        limit_layout.addWidget(self.timeline_limit_input)
+        self.results_layout.addWidget(limit_row)
+
 
     def create_history_table(self):
         # header row: title on the left, export button on the right
@@ -519,10 +538,12 @@ class ResultsScreen(QWidget):
     def get_id_input(self, chart):
             exp_id = self.id_inputs[chart].value()
             chart_key = CHART_KEY_MAP[chart]
-            data = self.results_engine.load_chart(exp_id, chart_key)
 
             if chart == "timeline":
-                raw_tasks = getattr(self.results_engine, "workers_data", {}).get(str(exp_id), [])[:200]
+                limit = self.timeline_limit_input.value()
+                data = self.results_engine.load_chart(exp_id, chart_key, limit)
+
+                raw_tasks = getattr(self.results_engine, "workers_data", {}).get(str(exp_id), [])[:limit]
                 if raw_tasks and isinstance(raw_tasks[0], dict):
                     data = {
                         "rows": [
@@ -536,6 +557,8 @@ class ResultsScreen(QWidget):
                             for t in raw_tasks
                         ]
                     }
+            else:
+                data = self.results_engine.load_chart(exp_id, chart_key)
 
             match chart:
                 case "time":
