@@ -1,4 +1,4 @@
-from Algorithms.load_balancing import LoadBalancer
+from Project.Algorithms.load_balancing import LoadBalancer
 class TaskScheduler:
     def __init__(self, mode = "static"):
         self.mode = mode.lower().strip()

@@ -9,10 +9,13 @@ class DaskFaultTolerance:
         self.events = []
 
     def get_alive_workers(self):
-        workers = self.client.scheduler_info(n_workers=-1).get("workers", {})
-        return sorted(workers.keys())
+        try:
+            workers = (self.client.scheduler_info(n_workers=-1) or {}).get("workers", {})
+            return sorted(workers.keys())
+        except Exception:
+            return []
 
-    def record_event(self, event_type, iteration, task, detail, dead_worker=None,new_worker=None):
+    def record_event(self, event_type, iteration, task, detail, dead_worker=None):
         task_id, _, start, end = task
         event = {
             "timestamp": time.time(),
@@ -21,8 +24,7 @@ class DaskFaultTolerance:
             "task_id": task_id,
             "chunk_start": start,
             "chunk_end": end,
-            "dead_worker": dead_worker,  # --- EDIT: include dead worker address ---
-            "new_worker": new_worker,  # --- EDIT: include replacement/new worker address ---
+            "dead_worker": dead_worker,
             "detail": detail,
         }
         self.events.append(event)
@@ -30,11 +32,14 @@ class DaskFaultTolerance:
             self.monitor.record_event(event)
         return event
 
-    def should_reschedule(self, fut, pinned_addr, alive_addrs):
+    def should_reschedule(self, fut, pinned_addr, alive_addrs, exc=None):
         if pinned_addr is not None and pinned_addr not in alive_addrs:
             return True, f"Pinned worker {pinned_addr} is no longer active"
-        if fut.status == "error":
-            return True, f"Future failed with status={fut.status}"
+        if exc is not None:
+            return True, f"Task raised {type(exc).__name__}: {exc}"
+        status = getattr(fut, "status", None)
+        if status in ("error", "cancelled", "lost"):
+            return True, f"Future ended with status={status}"
         return False, ""
 
     @staticmethod
@@ -45,11 +50,29 @@ class DaskFaultTolerance:
 
     @staticmethod
     def kill_worker(client):
-        pids = client.run(os.getpid)
-        if not pids:
+        try:
+            info = client.scheduler_info(n_workers=-1) or {}
+            workers = sorted((info.get("workers") or {}).keys())
+        except Exception:
             return None, None
 
-        addr = sorted(pids.keys())[0]
-        pid = pids[addr]
-        os.kill(pid, getattr(signal, "SIGKILL", signal.SIGTERM))
+        # --- EDIT: need at least 2 workers so surviving workers can finish/reschedule ---
+        if len(workers) < 2:
+            return None, None
+        # --- END EDIT ---
+
+        addr = workers[0]
+        pid = None
+        try:
+            res = client.run(os.getpid, workers=[addr])
+            pid = res.get(addr) if isinstance(res, dict) else None
+        except Exception:
+            pid = None
+
+        if pid is not None:
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except Exception:
+                pass
+
         return addr, pid

@@ -349,4 +349,26 @@ def run_kmeans(config, monitor):
 
     return centroids, km.task_logs
 
+# flag = False
+# if old_mode != new_mode:
+#     if new_mode == "Sequential" or old_mode == "Sequential":
+#         flag = same_problem(old_run, run)
+#     elif new_mode in ("Multi-Core", "Distributed") and old_mode in ("Multi-Core", "Distributed"):
+#         flag = same_parallel_scale(old_run, run)
+#
+# if flag:
+#     if old_id not in self.similar_map[run_id]["report_time"]:
+#         self.similar_map[run_id]["report_time"].append(old_id)
+#     if run_id not in self.similar_map[old_id]["report_time"]:
+#         self.similar_map[old_id]["report_time"].append(run_id)
+#
+# for field, key in checks:
+#     if same_except(old_run, run, field) and old_run.get(field) != run.get(field):
+#         if old_id not in self.similar_map[run_id][key]:
+#             self.similar_map[run_id][key].append(old_id)
+#         if run_id not in self.similar_map[old_id][key]:
+#             self.similar_map[old_id][key].append(run_id)
+
+
+
 

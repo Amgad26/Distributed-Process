@@ -1,8 +1,8 @@
 import threading
 from math import ceil
 
-from Engines.MonitoringEngine import MonitoringEngine
-from Algorithms.NKMeans import run_kmeans
+from Project.Engines.MonitoringEngine import MonitoringEngine
+from Project.Algorithms.NKMeans import run_kmeans
 
 def calculate_total_tasks(config):
     """How many tasks the whole experiment will have at most (used by the progress bar).
