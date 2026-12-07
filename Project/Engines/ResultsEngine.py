@@ -12,7 +12,7 @@ DEFAULT_FOLDER = BASE_DIR / "SavedResults"
 HISTORY_FILE = "history.json"
 SIMILAR_MAP_FILE = "similar_map.json"
 WORKERS_FILE = "workers_data.json"
-MAX_TIMELINE_TASKS = 200
+MAX_TIMELINE_TASKS = 150
 
 SETTINGS = [
     "data_hash", "mode", "points", "clusters", "max_iterations", "seed",
@@ -326,20 +326,20 @@ class ResultsEngine:
             "load_balancing", "fault_tolerance", "total_time", "peak_ram_mb",
             "tasks_completed", "tasks_failed", "iterations", "centroids",
         ]
-        DEFAULT_W_HEADERS = ["run_id", "task_id", "worker_id", "start", "end", "status", "error"]
         out_dir = Path(path)
         out_dir.mkdir(parents=True, exist_ok=True)
 
         h_path = out_dir / "history.csv"
-        w_path = out_dir / "workers.csv"
+        # w_path = out_dir / "workers.csv"
+        # DEFAULT_W_HEADERS = ["run_id", "task_id", "worker_id", "start", "end", "status", "error"]
 
         h_rows = []
-        w_rows = []
+        # w_rows = []
         for run_id, run in self.history.items():
             sid = str(run_id)
             h_rows.append({"run_id": sid, **{k: v for k, v in run.items() if k != "id"}})
-            for task in self.workers_data.get(sid, []):
-                w_rows.append({"run_id": sid, **task})
+            # for task in self.workers_data.get(sid, []):
+            #     w_rows.append({"run_id": sid, **task})
 
         h_headers = list(dict.fromkeys(k for r in h_rows for k in r)) or DEFAULT_H_HEADERS
         with h_path.open("w", newline="", encoding="utf-8") as f:
@@ -347,11 +347,11 @@ class ResultsEngine:
             writer.writeheader()
             writer.writerows(h_rows)
 
-        w_headers = list(dict.fromkeys(k for r in w_rows for k in r)) or DEFAULT_W_HEADERS
-        with w_path.open("w", newline="", encoding="utf-8") as f:
-            writer = csv.DictWriter(f, fieldnames=w_headers, extrasaction="ignore")
-            writer.writeheader()
-            writer.writerows(w_rows)
+        # w_headers = list(dict.fromkeys(k for r in w_rows for k in r)) or DEFAULT_W_HEADERS
+        # with w_path.open("w", newline="", encoding="utf-8") as f:
+        #     writer = csv.DictWriter(f, fieldnames=w_headers, extrasaction="ignore")
+        #     writer.writeheader()
+        #     writer.writerows(w_rows)
 
     def get_all_experiments_data(self):
         pass
