@@ -5,6 +5,125 @@ from multiprocessing import Pool
 import numpy as np
 from dask.distributed import Client, LocalCluster, as_completed
 
+# def compute_multiprocess(
+#     self,
+#     n_processes=None,
+#     chunk_size=1000,
+#     max_iter=100,
+#     monitor=None,
+#     scheduling="dynamic",
+#     load_balancing=False,
+# ):
+#     workers = n_processes or (os.cpu_count() or 1)
+#     centroids = self.centroids.copy()
+#     chunks = KMeans.make_chunks(len(self.X), chunk_size)
+#     self.task_logs = []
+#     self.fault_events = []
+#     task_id = 0
+#     iterations = 0
+#
+#     scheduler = TaskScheduler(scheduling)
+#     balancer = LoadBalancer(load_balancing)
+#     assignment = scheduler.plan_iteration(len(chunks), workers)
+#     seen_workers = []
+#
+#     if scheduler.mode == "static":
+#         pools = [Pool(1) for _ in range(workers)]
+#         try:
+#             for i in range(max_iter):
+#                 if self._is_stop(monitor):
+#                     break
+#
+#                 iterations += 1
+#                 total_sums = np.zeros((self.n_clusters, self.X.shape[1]))
+#                 total_counts = np.zeros(self.n_clusters)
+#                 iter_records = []
+#
+#                 tasks = []
+#                 for start, end in chunks:
+#                     task_id += 1
+#                     tasks.append((task_id, i, self.X[start:end], centroids, self.n_clusters))
+#
+#                 # Submit all tasks to their assigned worker pools first so they run in parallel
+#                 async_results = []
+#                 for slot, group in enumerate(assignment):
+#                     pool = pools[slot % len(pools)]
+#                     for idx in group:
+#                         if 0 <= idx < len(tasks):
+#                             async_results.append(pool.apply_async(_run_chunk, (tasks[idx],)))
+#
+#                 # Collect results across all pools
+#                 for r in async_results:
+#                     res, record = r.get()
+#                     self._worker_finished(record, monitor)
+#                     iter_records.append(record)
+#
+#                     w_id = record.get("worker_id")
+#                     if w_id is not None and w_id not in seen_workers:
+#                         seen_workers.append(w_id)
+#
+#                     if res is not None:
+#                         part_sums, part_counts = res
+#                         total_sums += part_sums
+#                         total_counts += part_counts
+#
+#                     if self._is_stop(monitor):
+#                         break
+#
+#                 if self._is_stop(monitor):
+#                     break
+#
+#                 centroids, similar = self._update_centroids(centroids, total_sums, total_counts)
+#                 if similar:
+#                     break
+#
+#                 if balancer.enabled and seen_workers:
+#                     speeds = balancer.measure_speeds(iter_records, seen_workers)
+#                     assignment = scheduler.plan_iteration(
+#                         len(chunks),
+#                         len(seen_workers),
+#                         chunks=chunks,
+#                         speeds=speeds,
+#                         load_balancer=balancer,
+#                     )
+#         finally:
+#             for p in pools:
+#                 p.terminate()
+#             for p in pools:
+#                 p.join()
+#     else:
+#         with Pool(workers) as p:
+#             for i in range(max_iter):
+#                 if self._is_stop(monitor):
+#                     break
+#
+#                 iterations += 1
+#                 total_sums = np.zeros((self.n_clusters, self.X.shape[1]))
+#                 total_counts = np.zeros(self.n_clusters)
+#
+#                 tasks = []
+#                 for start, end in chunks:
+#                     task_id += 1
+#                     tasks.append((task_id, i, self.X[start:end], centroids, self.n_clusters))
+#
+#                 for res, record in p.imap_unordered(_run_chunk, tasks):
+#                     self._worker_finished(record, monitor)
+#                     if res is not None:
+#                         part_sums, part_counts = res
+#                         total_sums += part_sums
+#                         total_counts += part_counts
+#
+#                     if self._is_stop(monitor):
+#                         break
+#
+#                 centroids, similar = self._update_centroids(centroids, total_sums, total_counts)
+#                 if similar or self._is_stop(monitor):
+#                     break
+#
+#     if monitor is not None:
+#         monitor.final_report(iterations, centroids)
+#
+#     return centroids
 
 def _run_chunk(args):
     task_id, iteration, chunk, centroids, n_clusters = args
