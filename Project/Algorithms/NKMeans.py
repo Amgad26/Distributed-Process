@@ -5,9 +5,9 @@ from multiprocessing import get_context, Pool
 import numpy as np
 from dask.distributed import Client, LocalCluster, as_completed
 
-from Algorithms.fault_tolerance import DaskFaultTolerance
-from Algorithms.load_balancing import LoadBalancer
-from Algorithms.scheduling import TaskScheduler
+from Project.Algorithms.fault_tolerance import DaskFaultTolerance
+from Project.Algorithms.load_balancing import LoadBalancer
+from Project.Algorithms.scheduling import TaskScheduler
 
 
 def _run_chunk(args):
@@ -107,6 +107,18 @@ class KMeans:
     def _is_stop(self, monitor):
         return bool(monitor is not None and getattr(monitor, "stop_requested", False))
 
+    def _should_abort(self, client, monitor=None):
+        return self._is_stop(monitor) or getattr(client, "status", None) == "closed"
+
+    def _cancel_pending(self, client, pending):
+        if not pending:
+            return
+        try:
+            client.cancel(list(pending.keys()))
+        except Exception:
+            pass
+        pending.clear()
+
     def compute_sequential(self, max_iter=100, monitor=None):
         centroids = self.centroids.copy()
         self.task_logs = []
@@ -184,7 +196,10 @@ class KMeans:
 
         return centroids, total_ssd
 
-    def compute_distributed(self, n_workers=None, chunk_size=1000, max_iter=100, client=None, monitor=None, scheduling="dynamic", load_balancing=False, fault_tolerance=False):
+
+
+    def compute_distributed(self, n_workers=None, chunk_size=1000, max_iter=100, client=None, monitor=None,
+                            scheduling="dynamic", load_balancing=False, fault_tolerance=False):
         centroids = self.centroids.copy()
         chunks = KMeans.make_chunks(len(self.X), chunk_size)
         self.task_logs = []
@@ -194,23 +209,34 @@ class KMeans:
         iterations = 0
         fault_mimicked = False
         last_killed_worker = None
+        killed_workers = set()
 
         scheduler = TaskScheduler(scheduling)
         balancer = LoadBalancer(load_balancing)
 
-        if client is not None:
+        owns_cluster = client is None
+        if owns_cluster:
+            cluster = LocalCluster(
+                n_workers=n_workers,
+                processes=True,
+                threads_per_worker=1,
+                nanny=False,
+                dashboard_address=None,
+            )
+            active_client = Client(cluster)
+        else:
             cluster = None
             active_client = client
-        else:
-            cluster = LocalCluster(n_workers=n_workers, processes=True, threads_per_worker=1)
-            active_client = Client(cluster)
 
         fault_handler = DaskFaultTolerance(active_client, monitor=monitor)
 
         try:
-            alive_addrs = fault_handler.get_alive_workers()
+            def get_surviving_workers():
+                return [w for w in fault_handler.get_alive_workers() if w not in killed_workers]
+
+            alive_addrs = get_surviving_workers() if scheduler.mode == "static" else []
             n_slots = len(alive_addrs) or (n_workers or (os.cpu_count() or 1))
-            assignment = scheduler.plan_iteration(len(chunks), n_slots)
+            assignment = scheduler.plan_iteration(len(chunks), n_slots) if scheduler.mode == "static" else None
 
             chunk_to_slot = {}
             if assignment:
@@ -219,7 +245,7 @@ class KMeans:
                         chunk_to_slot[idx] = slot
 
             for i in range(max_iter):
-                if self._is_stop(monitor):
+                if self._should_abort(active_client, monitor):
                     break
 
                 iterations += 1
@@ -228,17 +254,35 @@ class KMeans:
                 iter_ssd = 0.0
                 iter_records = []
 
-                alive_addrs = fault_handler.get_alive_workers()
+                if scheduler.mode == "static" or killed_workers:
+                    alive_addrs = get_surviving_workers()
+                if scheduler.mode == "static" and alive_addrs:
+                    assignment = scheduler.plan_iteration(len(chunks), len(alive_addrs))
+                    chunk_to_slot = {
+                        idx: slot
+                        for slot, idxs in enumerate(assignment or [])
+                        for idx in idxs
+                    }
+
                 pending = {}
 
                 for chunk_idx, (start, end) in enumerate(chunks):
+                    if self._should_abort(active_client, monitor):
+                        break
+
                     task_id += 1
                     payload = (task_id, i, self.X[start:end], centroids, self.n_clusters)
                     slot = chunk_to_slot.get(chunk_idx, 0)
 
                     if scheduler.mode == "static" and alive_addrs:
                         target_addr = fault_handler.choose_target_address("static", slot, alive_addrs)
-                        fut = active_client.submit(_run_chunk,payload, workers=[target_addr] if target_addr else None, allow_other_workers=False, pure=False)
+                        fut = active_client.submit(
+                            _run_chunk,
+                            payload,
+                            workers=[target_addr],
+                            allow_other_workers=True,
+                            pure=False,
+                        )
                     else:
                         target_addr = None
                         fut = active_client.submit(_run_chunk, payload, pure=False)
@@ -250,92 +294,103 @@ class KMeans:
                         "pinned_addr": target_addr,
                     }
 
-                if fault_tolerance and not fault_mimicked:
-                    killed_addr, killed_pid = DaskFaultTolerance.kill_worker(active_client)
-                    fault_mimicked = True
-                    print("Stopped", killed_addr)
-                    
-                    if killed_addr is not None:
-                        last_killed_worker = killed_addr
-                        ev = fault_handler.record_event(
-                            "worker_killed",
-                            i,
-                            (0, i, 0, 0),
-                            f"Killed worker {killed_addr} (pid={killed_pid})",
-                            dead_worker=killed_addr,
-                            new_worker=None,
-                        )
-                        self.fault_events.append(ev)
+                if self._should_abort(active_client, monitor):
+                    self._cancel_pending(active_client, pending)
+                    break
+
+                ac = as_completed(list(pending.keys()))
 
                 while pending:
-                    if self._is_stop(monitor):
-                        active_client.cancel(list(pending.keys()))
-                        pending.clear()
+                    if self._should_abort(active_client, monitor):
+                        self._cancel_pending(active_client, pending)
                         break
 
                     try:
-                        for fut in as_completed(list(pending.keys()), timeout=0.5):
-                            meta = pending.pop(fut)
-                            alive_addrs = fault_handler.get_alive_workers()
-                            need_retry, reason = fault_handler.should_reschedule(
-                                fut, meta["pinned_addr"], alive_addrs
+                        fut = next(ac)
+                    except StopIteration:
+                        break
+                    except Exception:
+                        continue
+
+                    meta = pending.pop(fut)
+
+                    fut_exc = None
+                    res = None
+                    record = None
+
+                    try:
+                        res, record = fut.result()
+                    except Exception as e:
+                        fut_exc = e
+
+                    if fault_tolerance and (fut_exc is not None or meta["pinned_addr"] is not None):
+                        alive_addrs = get_surviving_workers()
+                        need_retry, reason = fault_handler.should_reschedule(
+                            fut, meta["pinned_addr"], alive_addrs, exc=fut_exc
+                        )
+                    else:
+                        need_retry, reason = False, ""
+
+                    if fault_tolerance and (need_retry or fut_exc is not None):
+                        if not reason and fut_exc is not None:
+                            reason = f"Task raised {type(fut_exc).__name__}: {fut_exc}"
+
+                        dead_addr = meta["pinned_addr"] or last_killed_worker
+                        if scheduler.mode == "static" and alive_addrs:
+                            new_addr = fault_handler.choose_target_address("static", meta["slot"], alive_addrs)
+                        else:
+                            new_addr = None
+
+                        ev = fault_handler.record_event(
+                            "reschedule",
+                            i,
+                            meta["task"],
+                            reason,
+                            dead_worker=dead_addr
+                        )
+                        self.fault_events.append(ev)
+
+                        try:
+                            fut.cancel()
+                        except Exception:
+                            pass
+
+                        if self._should_abort(active_client, monitor):
+                            break
+
+                        if new_addr:
+                            retry_fut = active_client.submit(
+                                _run_chunk,
+                                meta["payload"],
+                                workers=[new_addr],
+                                allow_other_workers=True,
+                                pure=False,
                             )
+                        else:
+                            retry_fut = active_client.submit(_run_chunk, meta["payload"], pure=False)
 
-                            if fault_tolerance and need_retry:
-                                dead_addr = meta["pinned_addr"] or last_killed_worker
-                                new_addr = (
-                                    fault_handler.choose_target_address("static", meta["slot"], alive_addrs)
-                                    if scheduler.mode == "static" and alive_addrs
-                                    else (alive_addrs[0] if alive_addrs else None)
-                                )
-                                ev = fault_handler.record_event(
-                                    "reschedule",
-                                    i,
-                                    meta["task"],
-                                    reason,
-                                    dead_worker=dead_addr,
-                                    new_worker=new_addr,
-                                )
-                                self.fault_events.append(ev)
+                        meta["pinned_addr"] = new_addr
+                        pending[retry_fut] = meta
+                        ac.add(retry_fut)
+                        continue
 
-                                try:
-                                    fut.cancel()
-                                except Exception:
-                                    pass
+                    if fut_exc is not None:
+                        raise fut_exc
 
-                                if scheduler.mode == "static" and new_addr:
-                                    retry_fut = active_client.submit(
-                                        _run_chunk,
-                                        meta["payload"],
-                                        workers=[new_addr],
-                                        allow_other_workers=False,
-                                        pure=False,
-                                    )
-                                else:
-                                    retry_fut = active_client.submit(_run_chunk, meta["payload"], pure=False)
+                    self._worker_finished(record, monitor)
+                    iter_records.append(record)
 
-                                meta["pinned_addr"] = new_addr
-                                pending[retry_fut] = meta
-                                continue
+                    if res is not None:
+                        part_sums, part_counts, part_ssd = res
+                        total_sums += part_sums
+                        total_counts += part_counts
+                        iter_ssd += float(part_ssd)
 
-                            res, record = fut.result()
-                            self._worker_finished(record, monitor)
-                            iter_records.append(record)
+                    if self._should_abort(active_client, monitor):
+                        self._cancel_pending(active_client, pending)
+                        break
 
-                            if res is not None:
-                                part_sums, part_counts, part_ssd = res
-                                total_sums += part_sums
-                                total_counts += part_counts
-                                iter_ssd += float(part_ssd)
-
-                            if self._is_stop(monitor):
-                                active_client.cancel(list(pending.keys()))
-                                pending.clear()
-                                break
-                    except TimeoutError:
-                        pass
-
-                if self._is_stop(monitor):
+                if self._should_abort(active_client, monitor):
                     break
 
                 total_ssd = iter_ssd
@@ -343,28 +398,63 @@ class KMeans:
                 if similar:
                     break
 
-                if scheduler.mode == "static" and balancer.enabled and alive_addrs:
-                    speeds = balancer.measure_speeds(iter_records, alive_addrs)
-                    assignment = scheduler.plan_iteration(len(chunks), len(alive_addrs), chunks=chunks, speeds=speeds, load_balancer=balancer)
-                    chunk_to_slot = {
-                        idx: slot
-                        for slot, idxs in enumerate(assignment)
-                        for idx in idxs
-                    }
+                if fault_tolerance and not fault_mimicked and iterations >= 1:
+                    killed_addr, killed_pid = DaskFaultTolerance.kill_worker(active_client)
+                    fault_mimicked = True
+                    if killed_addr is not None:
+                        last_killed_worker = killed_addr
+                        killed_workers.add(killed_addr)
+                        ev = fault_handler.record_event(
+                            "worker_killed",
+                            i,
+                            (0, i, 0, 0),
+                            f"Killed worker {killed_addr} (pid={killed_pid})",
+                            dead_worker=killed_addr
+                        )
+                        self.fault_events.append(ev)
+
+                if scheduler.mode == "static" and balancer.enabled:
+                    alive_addrs = get_surviving_workers()
+                    if alive_addrs:
+                        speeds = balancer.measure_speeds(iter_records, alive_addrs)
+                        assignment = scheduler.plan_iteration(
+                            len(chunks), len(alive_addrs), chunks=chunks, speeds=speeds, load_balancer=balancer
+                        )
+                        chunk_to_slot = {
+                            idx: slot
+                            for slot, idxs in enumerate(assignment or [])
+                            for idx in idxs
+                        }
+
+        except Exception as e:
+            if type(e).__name__ == "ClosedClientError":
+                pass
+            else:
+                import traceback
+                print("[compute_distributed error]:", repr(e))
+                traceback.print_exc()
+                raise
         finally:
-            if client is None:
+            if owns_cluster:
                 if active_client is not None:
-                    active_client.close()
+                    try:
+                        active_client.close()
+                    except Exception:
+                        pass
                 if cluster is not None:
-                    cluster.close()
+                    try:
+                        cluster.close()
+                    except Exception:
+                        pass
 
         self.last_ssd = total_ssd
-        if monitor is not None:
-            monitor.final_report(iterations, np.asarray(centroids).tolist(), ssd=total_ssd)
+        if monitor is not None and getattr(active_client, "status", None) != "closed":
+            try:
+                monitor.final_report(iterations, np.asarray(centroids).tolist(), ssd=total_ssd)
+            except Exception:
+                pass
 
         return centroids, total_ssd
-
-
 def run_kmeans(config, monitor=None):
     X = config["data"]
 
