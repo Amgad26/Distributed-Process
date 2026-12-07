@@ -24,6 +24,7 @@ from GUIBuilder import (
     make_spin_box,
     make_table,
     show_message,
+    ChartCanvas
 )
 
 from Engines.ResultsEngine import MAX_TIMELINE_TASKS
@@ -124,7 +125,7 @@ class ResultsScreen(QWidget):
 
         for key, title, description in charts:
             figure = Figure(figsize=(8, 3), dpi=100, facecolor=COLORS["surface"], layout="constrained")
-            canvas = FigureCanvasQTAgg(figure)
+            canvas = ChartCanvas(figure)
             canvas.setMinimumHeight(320)
             self.figures[key] = figure
             self.canvases[key] = canvas
@@ -569,4 +570,5 @@ class ResultsScreen(QWidget):
                     self.draw_chunk_chart(data)
                 case "timeline":
                     self.draw_timeline_chart(data)
+
 

@@ -1,5 +1,6 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QPalette
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -615,3 +616,9 @@ def ask_values(title, rows, message=None, parent=None):
     if dialog.exec() != QDialog.DialogCode.Accepted:
         return None
     return [box.value() for box in dialog.spin_boxes]
+
+class ChartCanvas(FigureCanvasQTAgg):
+    """A matplotlib canvas that lets the page scroll when the mouse wheel is over it."""
+
+    def wheelEvent(self, event):
+        event.ignore()   # not handled here, so Qt passes it to the parent (the scroll area)
