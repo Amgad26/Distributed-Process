@@ -220,11 +220,26 @@ class ConfigurationScreen(QWidget):
         )
 
     def update_execution_inputs(self, execution_mode):
-        """Disables the execution inputs when the execution mode is sequential."""
-        enabled = execution_mode != SEQUENTIAL
-        for name, widget in self.execution_inputs.items():
-            if name != "Execution Mode":
-                widget.setEnabled(enabled)
+        """Disables the execution inputs that aren't needed for a certain mode."""
+        
+        dist_only = ["Task Scheduling", "Dask Fault Tolerance", "Load Balancing"]
+        
+        if execution_mode != DISTRIBUTED:
+            for name, widget in self.execution_inputs.items():
+                widget.setEnabled(name not in dist_only)
+        
+            if execution_mode == SEQUENTIAL:
+                for name, widget in self.execution_inputs.items():
+                    widget.setEnabled(name == "Execution Mode")
+        
+        else:
+            for name, widget in self.execution_inputs.items():
+                widget.setEnabled(True)
+        
+            
+            
+                
+            
         
     def upload_dataset(self):
         # we pass four arguments to getOpenFileName: parent, title, directory, filter

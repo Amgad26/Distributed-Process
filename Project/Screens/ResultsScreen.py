@@ -22,7 +22,7 @@ from GUIBuilder import (
     make_card,
     make_label,
     make_spin_box,
-    make_table,
+    make_table, 
     show_message,
     ChartCanvas
 )
@@ -133,7 +133,7 @@ class ResultsScreen(QWidget):
             widget_panel = QWidget()
             widget_layout = QHBoxLayout(widget_panel)
 
-            id_input = make_spin_box(1, 1, 1_000_000, 90)
+            id_input = make_spin_box(1, 1, 1_000_000, 100)
             self.id_inputs[key] = id_input
 
             choose_id_button = make_button("Choose experiment ID")
