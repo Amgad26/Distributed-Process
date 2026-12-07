@@ -317,8 +317,14 @@ class KMeans:
                 if cluster is not None:
                     cluster.close()
 
+        # if monitor is not None:
+        #     monitor.final_report(iterations, centroids)
+
         if monitor is not None:
-            monitor.final_report(iterations, centroids)
+            try:
+                monitor.final_report(iterations, np.asarray(centroids).tolist(), ssd=total_ssd)
+            except Exception as e:
+                print("[final_report error]:", repr(e))
 
         return centroids
 

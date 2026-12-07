@@ -5,7 +5,7 @@ import os
 
 import numpy as np
 
-HISTORY_PATH = "SavedResults/history.json"
+HISTORY_PATH = "Project/SavedResults/history.json"
 DATA_FOLDERS = ["SavedResults", "."]   # the 1,000,000 file may sit next to Main.py
 
 
