@@ -10,6 +10,9 @@ from Algorithms.load_balancing import LoadBalancer
 from Algorithms.scheduling import TaskScheduler
 
 
+def _run_chunk_ref(chunk, task_id, iteration, centroids, n_clusters):
+    return _run_chunk((task_id, iteration, chunk, centroids, n_clusters))
+
 def _run_chunk(args):
     if len(args) == 6:
         task_id, iteration, chunk, centroids, n_clusters, slow_factor = args
@@ -231,6 +234,8 @@ class KMeans:
             active_client = client
 
         fault_handler = DaskFaultTolerance(active_client, monitor=monitor)
+        chunk_futs = active_client.scatter([self.X[s:e] for s, e in chunks], hash=False)
+
 
         try:
             def get_surviving_workers():
@@ -269,33 +274,29 @@ class KMeans:
                 pending = {}
 
                 for chunk_idx, (start, end) in enumerate(chunks):
-                    if self._should_abort(active_client, monitor):
-                        break
-
                     task_id += 1
-                    payload = (task_id, i, self.X[start:end], centroids, self.n_clusters)
                     slot = chunk_to_slot.get(chunk_idx, 0)
-
+                    target_addr = None
                     if scheduler.mode == "static" and alive_addrs:
                         target_addr = fault_handler.choose_target_address("static", slot, alive_addrs)
+
+                    if target_addr is not None:
                         fut = active_client.submit(
-                            _run_chunk,
-                            payload,
-                            workers=[target_addr],
-                            allow_other_workers=True,
-                            pure=False,
+                            _run_chunk_ref, chunk_futs[chunk_idx], task_id, i, centroids, self.n_clusters,
+                            workers=[target_addr], allow_other_workers=True, pure=False,
                         )
                     else:
-                        target_addr = None
-                        fut = active_client.submit(_run_chunk, payload, pure=False)
+                        fut = active_client.submit(
+                            _run_chunk_ref, chunk_futs[chunk_idx], task_id, i, centroids, self.n_clusters,
+                            pure=False,
+                        )
 
                     pending[fut] = {
                         "task": (task_id, i, start, end),
-                        "payload": payload,
+                        "payload": (task_id, i, self.X[start:end], centroids, self.n_clusters),
                         "slot": slot,
                         "pinned_addr": target_addr,
                     }
-
                 if self._should_abort(active_client, monitor):
                     self._cancel_pending(active_client, pending)
                     break
@@ -450,11 +451,11 @@ class KMeans:
                         pass
 
         self.last_ssd = total_ssd
-        if monitor is not None and getattr(active_client, "status", None) != "closed":
+        if monitor is not None:
             try:
                 monitor.final_report(iterations, np.asarray(centroids).tolist(), ssd=total_ssd)
-            except Exception:
-                pass
+            except Exception as e:
+                print("[final_report error]:", repr(e))
 
         return centroids, total_ssd
 def run_kmeans(config, monitor=None):
