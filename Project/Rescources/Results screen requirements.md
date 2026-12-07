@@ -29,7 +29,7 @@ Each experiment dictionary must include these keys:
 | :--- | :--- | :--- | :--- |
 | `id` | `int` or `str` | `4913` | Unique experiment ID |
 | `timestamp` | `str` | `"2026-12-05 22:48:24"` | Formatted date/time string |
-| `mode` | `str` | `"Sequential"` | `"Sequential"`, `"Multi-core"`, or `"Distributed"` |
+| `mode` | `str` | `"Sequential"` | `"Sequential"`, `"Multi-Core"`, or `"Distributed"` |
 | `points` | `int` | `1000` | Number of dataset points |
 | `workers` | `int` | `4` | Number of workers used |
 | `chunk_size` | `int` or `None` | `250` | Displays as `"-"` if `None` |
@@ -48,7 +48,7 @@ Each experiment dictionary must include these keys:
 {
     "rows": [
         {"label": "Sequential", "time": 0.192},
-        {"label": "Multi-core", "time": 0.085},
+        {"label": "Multi-Core", "time": 0.085},
         {"label": "Distributed", "time": 0.140},
     ]
 }
@@ -64,7 +64,7 @@ Each experiment dictionary must include these keys:
 
 ```python
 {
-    "mode": "Multi-core",
+    "mode": "Multi-Core",
     "points": 1000,
     "chunk_size": 250,
     "baseline_workers": 1,
@@ -92,7 +92,7 @@ Each experiment dictionary must include these keys:
 
 ```python
 {
-    "mode": "Multi-core",
+    "mode": "Multi-Core",
     "workers": 4,
     "points": 1000,
     "rows": [
@@ -117,7 +117,7 @@ Each experiment dictionary must include these keys:
 
 ```python
 {
-    "mode": "Multi-core",
+    "mode": "Multi-Core",
     "workers": 4,
     "rows": [
         [1, "W1", 0.00, 0.03, "done"],

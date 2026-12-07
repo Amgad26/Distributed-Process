@@ -274,7 +274,7 @@ class ConfigurationScreen(QWidget):
         self.dataset = np.random.randint(min(range_min, range_max), max(range_min, range_max), size=(num_points, 2), )
         self.DATASET_PATH = f"Generated: {num_points} points in range [{range_min}, {range_max}]"
         
-        self.dataset_changed.emit(f"Generated ({num_points:,} points, range [{range_min}, {range_max}])")
+        self.dataset_changed.emit(f"Generated ({num_points:,} points, range: {range_min} - {range_max})")
         show_message(self, "Dataset generated", f"Dataset generated successfully with {num_points} points in range [{range_min}, {range_max}]." , icon = QMessageBox.Icon.Information)
 
         # # checking if the dataset file already exists

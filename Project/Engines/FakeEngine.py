@@ -32,7 +32,7 @@ class DummyResultsEngine:
             {
                 "id": 4914,
                 "timestamp": "2026-12-05 22:50:10",
-                "mode": "Multi-core",
+                "mode": "Multi-Core",
                 "points": 1000,
                 "clusters": 5,
                 "max_iterations": 100,
@@ -79,7 +79,7 @@ class DummyResultsEngine:
             return {
                 "rows": [
                     {"label": "Sequential", "time": 0.192},
-                    {"label": "Multi-core", "time": 0.085},
+                    {"label": "Multi-Core", "time": 0.085},
                     {"label": "Distributed", "time": 0.140},
                 ]
             }
@@ -92,7 +92,7 @@ class DummyResultsEngine:
                 {"workers": 4, "speedup": 2.26, "efficiency": 0.565},
             ]
             return {
-                "mode": "Multi-core",
+                "mode": "Multi-Core",
                 "points": 1000,
                 "chunk_size": 250,
                 "baseline_workers": 1,
@@ -101,7 +101,7 @@ class DummyResultsEngine:
 
         if chart_name == "chunk_size":
             return {
-                "mode": "Multi-core",
+                "mode": "Multi-Core",
                 "workers": 4,
                 "points": 1000,
                 "rows": [
@@ -116,7 +116,7 @@ class DummyResultsEngine:
             # Each row: [task_id, worker_name, start_sec, end_sec, status]
             # Note: worker names use "W1", "W2"... to match ResultsScreen's current int(name[1:]) sort
             return {
-                "mode": "Multi-core",
+                "mode": "Multi-Core",
                 "workers": 4,
                 "rows": [
                     [1, "W1", 0.00, 0.03, "done"],

@@ -292,6 +292,8 @@ class ResultsScreen(QWidget):
             self.show_no_data("chunk")
             return
 
+        rows = sorted(rows, key=lambda row: float(row["chunk_size"]))
+
         figure = self.figures["chunk"]
         figure.clear()
         ax = figure.add_subplot(111)

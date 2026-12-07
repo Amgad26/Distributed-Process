@@ -99,9 +99,9 @@ class ResultsEngine:
             return str(int(randint(100, 1000)))
         else:
             used_ids = {int(k) for k in self.history.keys()}  # <-- EDITED: use .keys() for dict history
-            new_id = max(used_ids) + int(randint(100, 1000))
+            new_id = int(randint(100, 1000))
             while new_id in used_ids:
-                new_id += int(randint(100, 1000))
+                new_id = int(randint(100, 1000))
             return str(new_id)
 
     def _data_fingerprint(self, data):

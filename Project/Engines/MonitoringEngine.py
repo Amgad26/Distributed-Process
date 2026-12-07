@@ -167,7 +167,7 @@ class MonitoringEngine:
             for worker_id, stats in self.workers.items():
                 row = dict(stats)
                 is_active = (now - stats["last_end"] < ACTIVE_SECONDS) and not self.finished
-                row["status"] = "Active" if is_active else "Idle"
+                row["status"] = "Active" if is_active else "Stopped"
                 workers[worker_id] = row
 
             return {
