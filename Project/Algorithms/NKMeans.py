@@ -5,9 +5,9 @@ from multiprocessing import get_context, Pool
 import numpy as np
 from dask.distributed import Client, LocalCluster, as_completed
 
-from fault_tolerance import DaskFaultTolerance
-from load_balancing import LoadBalancer
-from scheduling import TaskScheduler
+from Algorithms.fault_tolerance import DaskFaultTolerance
+from Algorithms.load_balancing import LoadBalancer
+from Algorithms.scheduling import TaskScheduler
 
 
 def _run_chunk(args):
@@ -134,7 +134,7 @@ class KMeans:
         self.last_ssd = total_ssd
         if monitor is not None:
             centroids = np.asarray(centroids).tolist()
-            monitor.final_report(iterations, centroids)
+            monitor.final_report(iterations, centroids, ssd=total_ssd)
 
         return centroids, total_ssd
 
@@ -180,7 +180,7 @@ class KMeans:
 
         self.last_ssd = total_ssd
         if monitor is not None:
-            monitor.final_report(iterations, centroids)
+            monitor.final_report(iterations, centroids, ssd=total_ssd)
 
         return centroids, total_ssd
 
@@ -358,7 +358,7 @@ class KMeans:
 
         self.last_ssd = total_ssd
         if monitor is not None:
-            monitor.final_report(iterations, np.asarray(centroids).tolist())
+            monitor.final_report(iterations, np.asarray(centroids).tolist(), ssd=total_ssd)
 
         return centroids, total_ssd
 
@@ -399,6 +399,7 @@ def run_kmeans(config, monitor=None):
             monitor=monitor,
             scheduling=scheduling,
             load_balancing=load_balancing,
+            fault_tolerance=fault_tolerance
         )
 
     return centroids, ssd, km.task_logs

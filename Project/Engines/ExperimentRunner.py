@@ -2,8 +2,7 @@ import threading
 from math import ceil
 
 from Engines.MonitoringEngine import MonitoringEngine
-from youssef_scheduling import run_kmeans_with_scheduling
-
+from Algorithms.NKMeans import run_kmeans
 
 def calculate_total_tasks(config):
     """How many tasks the whole experiment will have at most (used by the progress bar).
@@ -40,7 +39,7 @@ def experiment_start(config):
     def run():
         monitor.start()
         try:
-            run_kmeans_with_scheduling(config, monitor)
+            run_kmeans(config, monitor)
         finally:
             monitor.finish()   # always runs, so the screen never gets stuck
 
