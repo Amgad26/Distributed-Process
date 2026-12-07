@@ -1,4 +1,7 @@
 # Distributed-Process
+
+> To start the program, run from Project/Main.py  
+
 | Name | ID |
 |:--|:--:|
 | Amgad | 2401244553 |

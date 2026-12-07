@@ -12,7 +12,7 @@ class DaskFaultTolerance:
         workers = self.client.scheduler_info(n_workers=-1).get("workers", {})
         return sorted(workers.keys())
 
-    def record_event(self, event_type, iteration, task, detail, dead_worker=None,new_worker=None):
+    def record_event(self, event_type, iteration, task, detail, dead_worker=None, new_worker=None):
         task_id, _, start, end = task
         event = {
             "timestamp": time.time(),
@@ -45,11 +45,17 @@ class DaskFaultTolerance:
 
     @staticmethod
     def kill_worker(client):
-        pids = client.run(os.getpid)
-        if not pids:
+        workers = sorted(client.scheduler_info().get("workers", {}).keys())
+        if not workers:
             return None, None
 
-        addr = sorted(pids.keys())[0]
-        pid = pids[addr]
-        os.kill(pid, getattr(signal, "SIGKILL", signal.SIGTERM))
+        addr = workers[0]
+        try:
+            pid = client.run(os.getpid, workers=[addr]).get(addr)
+        except Exception:
+            pid = None
+
+        # Close/retire only that one worker through Dask instead of raw os.kill
+        client.retire_workers(workers=[addr], close_workers=True, remove=True)
         return addr, pid
+    

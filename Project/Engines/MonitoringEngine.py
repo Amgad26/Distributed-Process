@@ -33,10 +33,12 @@ class MonitoringEngine:
         self.records = []                # every task record received (used by the Results engine)
         self.completed = 0
         self.failed = 0
+        self.dead_workers = []
         
         # Filled by final_report() when the algorithm finishes
         self.iterations = None
         self.centroids = None
+        self.ssd = None
 
         # Per-worker stats for the worker table: worker_id -> numbers
         self.workers = {}
@@ -167,14 +169,19 @@ class MonitoringEngine:
             for worker_id, stats in self.workers.items():
                 row = dict(stats)
                 is_active = (now - stats["last_end"] < ACTIVE_SECONDS) and not self.finished
-                row["status"] = "Active" if is_active else "Stopped"
+
+                if worker_id in self.dead_workers:
+                    row["status"] = "Dead"
+                else:
+                    row["status"] = "Active" if is_active else "Idle"
+                
                 workers[worker_id] = row
 
             return {
                 "mode": self.mode,
                 "elapsed": self.get_elapsed(),
                 "progress": self.get_progress(),
-                "active_workers": len(self.workers),  # workers seen so far
+                "active_workers": sum(1 for worker in workers.values() if worker.get("status") != "Dead"),
                 "completed": self.completed,
                 "failed": self.failed,
                 "total_tasks": self.total_tasks,
@@ -184,3 +191,6 @@ class MonitoringEngine:
                 "peak_ram": self.peak_ram,
                 "workers": workers,
             }
+
+    def record_event(self, event):
+        print(event["dead_worker"])

@@ -253,6 +253,8 @@ class KMeans:
                 if fault_tolerance and not fault_mimicked:
                     killed_addr, killed_pid = DaskFaultTolerance.kill_worker(active_client)
                     fault_mimicked = True
+                    print("Stopped", killed_addr)
+                    
                     if killed_addr is not None:
                         last_killed_worker = killed_addr
                         ev = fault_handler.record_event(
