@@ -1477,5 +1477,396 @@
       ]
     ],
     "ssd": 34624711.8112562
+  },
+  "178": {
+    "id": "178",
+    "timestamp": "2026-12-07 22:40:42",
+    "mode": "Sequential",
+    "points": 1000,
+    "data_hash": "2bcb2c0240437b08",
+    "clusters": 5,
+    "max_iterations": 50,
+    "seed": 42,
+    "workers": 1,
+    "chunk_size": "-",
+    "scheduling": "-",
+    "load_balancing": "-",
+    "fault_tolerance": "-",
+    "total_time": 0.299,
+    "peak_ram_mb": 153.4,
+    "tasks_completed": 25,
+    "tasks_failed": 0,
+    "iterations": 25,
+    "centroids": [
+      [
+        741.8304347826087,
+        220.88695652173914
+      ],
+      [
+        852.905325443787,
+        688.6745562130177
+      ],
+      [
+        162.20398009950247,
+        729.2487562189054
+      ],
+      [
+        533.1372549019608,
+        778.4248366013072
+      ],
+      [
+        271.05263157894734,
+        245.5668016194332
+      ]
+    ],
+    "ssd": 36916391.699460626
+  },
+  "624": {
+    "id": "624",
+    "timestamp": "2026-12-07 22:41:28",
+    "mode": "Distributed",
+    "points": 1000,
+    "data_hash": "b3be4bafad1298c6",
+    "clusters": 5,
+    "max_iterations": 50,
+    "seed": 42,
+    "workers": 4,
+    "chunk_size": 100,
+    "scheduling": "Static",
+    "load_balancing": "Disabled",
+    "fault_tolerance": "Disabled",
+    "total_time": 6.175,
+    "peak_ram_mb": 579.0,
+    "tasks_completed": 200,
+    "tasks_failed": 0,
+    "iterations": null,
+    "centroids": null,
+    "ssd": null
+  },
+  "332": {
+    "id": "332",
+    "timestamp": "2026-12-07 23:09:40",
+    "mode": "Multi-Core",
+    "points": 10000,
+    "data_hash": "d45ea49c30808c3e",
+    "clusters": 5,
+    "max_iterations": 50,
+    "seed": 42,
+    "workers": 4,
+    "chunk_size": 100,
+    "scheduling": "-",
+    "load_balancing": "-",
+    "fault_tolerance": "-",
+    "total_time": 2.74,
+    "peak_ram_mb": 486.2,
+    "tasks_completed": 2100,
+    "tasks_failed": 0,
+    "iterations": 21,
+    "centroids": [
+      [
+        741.8380549682876,
+        233.0997885835095
+      ],
+      [
+        834.0308395202742,
+        745.2421473443746
+      ],
+      [
+        158.42669845053635,
+        754.8706793802146
+      ],
+      [
+        493.50695931477514,
+        725.0085653104925
+      ],
+      [
+        246.82249786142,
+        244.61462788708297
+      ]
+    ],
+    "ssd": 351459838.39929664
+  },
+  "155": {
+    "id": "155",
+    "timestamp": "2026-12-07 23:10:39",
+    "mode": "Distributed",
+    "points": 10000,
+    "data_hash": "d45ea49c30808c3e",
+    "clusters": 5,
+    "max_iterations": 50,
+    "seed": 42,
+    "workers": 4,
+    "chunk_size": 100,
+    "scheduling": "Static",
+    "load_balancing": "Disabled",
+    "fault_tolerance": "Disabled",
+    "total_time": 10.701,
+    "peak_ram_mb": 599.5,
+    "tasks_completed": 2100,
+    "tasks_failed": 0,
+    "iterations": null,
+    "centroids": null,
+    "ssd": null
+  },
+  "573": {
+    "id": "573",
+    "timestamp": "2026-12-07 23:13:50",
+    "mode": "Distributed",
+    "points": 10000,
+    "data_hash": "3bf0b5015fb54604",
+    "clusters": 5,
+    "max_iterations": 50,
+    "seed": 42,
+    "workers": 4,
+    "chunk_size": 100,
+    "scheduling": "Static",
+    "load_balancing": "Disabled",
+    "fault_tolerance": "Enabled",
+    "total_time": 16.979,
+    "peak_ram_mb": 606.1,
+    "tasks_completed": 2600,
+    "tasks_failed": 0,
+    "iterations": null,
+    "centroids": null,
+    "ssd": null
+  },
+  "232": {
+    "id": "232",
+    "timestamp": "2026-12-07 23:18:15",
+    "mode": "Distributed",
+    "points": 10000,
+    "data_hash": "3bf0b5015fb54604",
+    "clusters": 5,
+    "max_iterations": 50,
+    "seed": 42,
+    "workers": 4,
+    "chunk_size": 100,
+    "scheduling": "Static",
+    "load_balancing": "Disabled",
+    "fault_tolerance": "Enabled",
+    "total_time": 27.16,
+    "peak_ram_mb": 639.5,
+    "tasks_completed": 2600,
+    "tasks_failed": 0,
+    "iterations": null,
+    "centroids": null,
+    "ssd": null
+  },
+  "845": {
+    "id": "845",
+    "timestamp": "2026-12-07 23:23:56",
+    "mode": "Distributed",
+    "points": 10000,
+    "data_hash": "3bf0b5015fb54604",
+    "clusters": 5,
+    "max_iterations": 50,
+    "seed": 42,
+    "workers": 4,
+    "chunk_size": 100,
+    "scheduling": "Static",
+    "load_balancing": "Enabled",
+    "fault_tolerance": "Enabled",
+    "total_time": 22.613,
+    "peak_ram_mb": 645.9,
+    "tasks_completed": 2600,
+    "tasks_failed": 0,
+    "iterations": null,
+    "centroids": null,
+    "ssd": null
+  },
+  "184": {
+    "id": "184",
+    "timestamp": "2026-12-07 23:28:28",
+    "mode": "Distributed",
+    "points": 10000,
+    "data_hash": "a11244e81fbfa96f",
+    "clusters": 5,
+    "max_iterations": 50,
+    "seed": 42,
+    "workers": 4,
+    "chunk_size": 100,
+    "scheduling": "Static",
+    "load_balancing": "Disabled",
+    "fault_tolerance": "Enabled",
+    "total_time": 17.361,
+    "peak_ram_mb": 602.9,
+    "tasks_completed": 2300,
+    "tasks_failed": 0,
+    "iterations": null,
+    "centroids": null,
+    "ssd": null
+  },
+  "771": {
+    "id": "771",
+    "timestamp": "2026-12-07 23:56:20",
+    "mode": "Sequential",
+    "points": 5000,
+    "data_hash": "21e1b468f1a1c25f",
+    "clusters": 5,
+    "max_iterations": 10,
+    "seed": 42,
+    "workers": 1,
+    "chunk_size": "-",
+    "scheduling": "-",
+    "load_balancing": "-",
+    "fault_tolerance": "-",
+    "total_time": 0.418,
+    "peak_ram_mb": 62.7,
+    "tasks_completed": 10,
+    "tasks_failed": 0,
+    "iterations": 10,
+    "centroids": [
+      [
+        738.5543602107579,
+        236.39937838865933
+      ],
+      [
+        848.0416490602431,
+        739.9248938855453
+      ],
+      [
+        178.5593402662795,
+        747.4976756915324
+      ],
+      [
+        529.102604528974,
+        748.2236902185078
+      ],
+      [
+        245.2959307370497,
+        241.72194953363478
+      ]
+    ],
+    "ssd": 180200346.4967418
+  },
+  "492": {
+    "id": "492",
+    "timestamp": "2026-12-07 23:57:44",
+    "mode": "Sequential",
+    "points": 5000,
+    "data_hash": "f0e0f0656e02b7f5",
+    "clusters": 5,
+    "max_iterations": 10,
+    "seed": 42,
+    "workers": 1,
+    "chunk_size": "-",
+    "scheduling": "-",
+    "load_balancing": "-",
+    "fault_tolerance": "-",
+    "total_time": 0.553,
+    "peak_ram_mb": 162.7,
+    "tasks_completed": 10,
+    "tasks_failed": 0,
+    "iterations": 10,
+    "centroids": [
+      [
+        745.2835820895523,
+        238.46600331674958
+      ],
+      [
+        838.1897810218978,
+        742.8759124087592
+      ],
+      [
+        164.91067285382832,
+        751.8596287703016
+      ],
+      [
+        502.01730103806227,
+        721.3933102652826
+      ],
+      [
+        232.51166532582462,
+        239.80289621882542
+      ]
+    ],
+    "ssd": 180528171.46915966
+  },
+  "824": {
+    "id": "824",
+    "timestamp": "2026-12-08 00:12:48",
+    "mode": "Distributed",
+    "points": 10000,
+    "data_hash": "fb35675901a33e80",
+    "clusters": 5,
+    "max_iterations": 50,
+    "seed": 42,
+    "workers": 4,
+    "chunk_size": 100,
+    "scheduling": "Static",
+    "load_balancing": "Disabled",
+    "fault_tolerance": "Enabled",
+    "total_time": 32.415,
+    "peak_ram_mb": 612.0,
+    "tasks_completed": 3800,
+    "tasks_failed": 0,
+    "iterations": null,
+    "centroids": null,
+    "ssd": null
+  },
+  "128": {
+    "id": "128",
+    "timestamp": "2026-12-08 00:22:35",
+    "mode": "Distributed",
+    "points": 10000,
+    "data_hash": "8c55a50da59d6ee9",
+    "clusters": 5,
+    "max_iterations": 50,
+    "seed": 42,
+    "workers": 4,
+    "chunk_size": 100,
+    "scheduling": "Static",
+    "load_balancing": "Disabled",
+    "fault_tolerance": "Enabled",
+    "total_time": 19.939,
+    "peak_ram_mb": 576.9,
+    "tasks_completed": 2100,
+    "tasks_failed": 0,
+    "iterations": null,
+    "centroids": null,
+    "ssd": null
+  },
+  "284": {
+    "id": "284",
+    "timestamp": "2026-12-08 00:24:26",
+    "mode": "Multi-Core",
+    "points": 10000,
+    "data_hash": "8c55a50da59d6ee9",
+    "clusters": 5,
+    "max_iterations": 50,
+    "seed": 42,
+    "workers": 4,
+    "chunk_size": 100,
+    "scheduling": "-",
+    "load_balancing": "-",
+    "fault_tolerance": "-",
+    "total_time": 4.183,
+    "peak_ram_mb": 572.7,
+    "tasks_completed": 2100,
+    "tasks_failed": 0,
+    "iterations": 21,
+    "centroids": [
+      [
+        761.1893774488464,
+        247.1737048323901
+      ],
+      [
+        829.0726744186046,
+        760.6395348837209
+      ],
+      [
+        157.82390300230946,
+        747.2886836027714
+      ],
+      [
+        494.11710239651416,
+        705.2712418300654
+      ],
+      [
+        255.29648033126293,
+        239.53623188405797
+      ]
+    ],
+    "ssd": 351832610.7328679
   }
 }

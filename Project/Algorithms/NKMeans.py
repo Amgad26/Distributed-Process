@@ -5,9 +5,9 @@ from multiprocessing import get_context, Pool
 import numpy as np
 from dask.distributed import Client, LocalCluster, as_completed
 
-from Project.Algorithms.fault_tolerance import DaskFaultTolerance
-from Project.Algorithms.load_balancing import LoadBalancer
-from Project.Algorithms.scheduling import TaskScheduler
+from Algorithms.fault_tolerance import DaskFaultTolerance
+from Algorithms.load_balancing import LoadBalancer
+from Algorithms.scheduling import TaskScheduler
 
 
 def _run_chunk(args):
@@ -59,6 +59,7 @@ class KMeans:
         self.task_logs = []
         self.fault_events = []
         self.last_ssd = 0.0
+        self.worker_ids = set()
 
     @staticmethod
     def make_chunks(n_points, chunk_size):
@@ -100,6 +101,7 @@ class KMeans:
         return clusters_centroids, similar
 
     def _worker_finished(self, record, monitor):
+        self.worker_ids.add(record["worker_id"])
         self.task_logs.append(record)
         if monitor is not None:
             monitor.record_task(record)
@@ -220,7 +222,7 @@ class KMeans:
                 n_workers=n_workers,
                 processes=True,
                 threads_per_worker=1,
-                nanny=False,
+                # nanny=False,
                 dashboard_address=None,
             )
             active_client = Client(cluster)
@@ -493,5 +495,5 @@ def run_kmeans(config, monitor=None):
             load_balancing=load_balancing,
             fault_tolerance=fault_tolerance
         )
-
+        
     return centroids, ssd, km.task_logs

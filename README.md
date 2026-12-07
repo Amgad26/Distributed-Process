@@ -1,6 +1,6 @@
 # Distributed-Process
 
-> To start the program, run from Project/Main.py  
+> To start the program, run from Project/Main.py  (make sure to set the current working directory to be the Project/ folder)
 
 | Name | ID |
 |:--|:--:|

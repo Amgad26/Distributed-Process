@@ -9,8 +9,8 @@ from Engines.ResultsEngine import ResultsEngine
 
 CONFIG_FILE_PATH = "Project/Rescources/Other/Experiment Generator/batch_configs.json"
 
-MODE = "PRINT"
-# MODE = "SAVE"
+# MODE = "PRINT"
+MODE = "SAVE"
 
 def build_config(entry):
     """Turns one JSON entry into the config dict that experiment_start expects."""

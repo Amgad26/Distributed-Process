@@ -35,7 +35,7 @@ from PyQt6.QtGui import QPageSize, QPainter, QPdfWriter
 
 HISTORY_HEADERS = [
     "ID", "Mode", "Points", "Workers", "Chunk Size",
-    "Time (s)", "Peak RAM (MB)", "Iterations", "Date",
+    "Time (s)", "Peak RAM (MB)", "Iterations", "SSD", "Date",
 ]
 
 # colors for the bars of chart 1
@@ -53,8 +53,13 @@ ENABLE_BASELINE = False
 
 REPORT_PATH = "Output/"
 
-def text_or_dash(value):
-    return "-" if value is None else str(value)
+def text_or_dash(value, format=False):
+    if format:
+        return "-" if value is None else f"{value:,}"
+        
+    else:
+        return "-" if value is None else str(value)
+            
 
 
 def format_chunk_size(chunk_size):
@@ -418,6 +423,10 @@ class ResultsScreen(QWidget):
         self.history_table.setRowCount(len(history))
 
         for row, run in enumerate(reversed(history)):   # newest first
+            ssd = run.get("ssd")
+            if ssd: 
+                ssd = round(ssd)
+
             values = [
                 run["id"],
                 run["mode"],
@@ -427,8 +436,8 @@ class ResultsScreen(QWidget):
                 run["total_time"],
                 run["peak_ram_mb"],
                 text_or_dash(run["iterations"]),
+                text_or_dash(ssd, format=True),
                 run["timestamp"],
-                run.get("ssd", None)
             ]
             for column, value in enumerate(values):
                 item = QTableWidgetItem(str(value))

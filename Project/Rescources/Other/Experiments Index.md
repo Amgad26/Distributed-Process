@@ -5,7 +5,7 @@
 | 848  | Sequential  |
 | 1292 | Multi-core  |
 | 1522 | Distributed |
-### 2) Speedup and Efficiency
+### 2) Speedup and Efficiency (distributed)
 
 | ID   | Workers |
 | ---- | ------- |
@@ -19,7 +19,7 @@
 | 7895 | 32      |
 | 8823 | 35      |
 | 9359 | 38      |
-### 3) Effect of chunk size
+### 3) Effect of chunk size (multicore)
 
 | ID    | chunk size |
 | ----- | ---------- |
@@ -39,10 +39,7 @@
 
 | ID    | data      | chunk size | workers |
 | ----- | --------- | ---------- | ------- |
-| 644   | 100_000   | 5000       | 5       | 
-| 17689 | 100_000_0 | 10000      | 5       | 
+| 644   | 500_000   | 10000      | 5       | 
+<!-- | 17689 | 100_000_0 | 10000      | 5       |  -->
 
-(17689 was too big and wasn't pushed, saved for later)
-
-
-
+<!-- (17689 was too big and wasn't pushed, saved for later) -->

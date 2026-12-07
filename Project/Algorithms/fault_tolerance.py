@@ -56,10 +56,8 @@ class DaskFaultTolerance:
         except Exception:
             return None, None
 
-        # --- EDIT: need at least 2 workers so surviving workers can finish/reschedule ---
         if len(workers) < 2:
             return None, None
-        # --- END EDIT ---
 
         addr = workers[0]
         pid = None
@@ -69,10 +67,9 @@ class DaskFaultTolerance:
         except Exception:
             pid = None
 
-        if pid is not None:
-            try:
-                os.kill(pid, signal.SIGTERM)
-            except Exception:
-                pass
+        try:
+            client.retire_workers(workers=[addr], close_workers=True, remove=True)
+        except Exception:
+            pass
 
         return addr, pid

@@ -1,5 +1,6 @@
 import threading
 import time
+from pprint import pprint
 
 import psutil
 
@@ -50,6 +51,7 @@ class MonitoringEngine:
 
         self.lock = threading.Lock()
         self._stop_sampling = threading.Event()
+        
 
     # ---------- controls ----------
 
@@ -125,9 +127,9 @@ class MonitoringEngine:
             self._stop_sampling.wait(0.5)    # sleep 0.5s, but wake up early if told to stop
 
     # ---------- data going to the Results engine ----------
-
     def get_final_data(self):
         """Everything the Results engine needs. Call it after finish()."""
+        # pprint(self.workers)
         with self.lock:
             return {
                 "mode": self.mode,
@@ -193,4 +195,5 @@ class MonitoringEngine:
             }
 
     def record_event(self, event):
-        print(event["dead_worker"])
+        """Gets called when reporting a dead worker"""
+        self.dead_workers.append(event["dead_worker"])
