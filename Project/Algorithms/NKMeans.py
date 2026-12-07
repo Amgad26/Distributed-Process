@@ -184,7 +184,7 @@ class KMeans:
 
         return centroids, total_ssd
 
-    def compute_distributed(self, n_workers=None, chunk_size=1000, max_iter=100, client=None, monitor=None, scheduling="dynamic", load_balancing=False):
+    def compute_distributed(self, n_workers=None, chunk_size=1000, max_iter=100, client=None, monitor=None, scheduling="dynamic", load_balancing=False, fault_tolerance=False):
         centroids = self.centroids.copy()
         chunks = KMeans.make_chunks(len(self.X), chunk_size)
         self.task_logs = []
@@ -192,6 +192,8 @@ class KMeans:
         total_ssd = 0.0
         task_id = 0
         iterations = 0
+        fault_mimicked = False
+        last_killed_worker = None
 
         scheduler = TaskScheduler(scheduling)
         balancer = LoadBalancer(load_balancing)
@@ -207,7 +209,7 @@ class KMeans:
 
         try:
             alive_addrs = fault_handler.get_alive_workers()
-            n_slots = len(alive_addrs) or n_workers
+            n_slots = len(alive_addrs) or (n_workers or (os.cpu_count() or 1))
             assignment = scheduler.plan_iteration(len(chunks), n_slots)
 
             chunk_to_slot = {}
@@ -248,6 +250,21 @@ class KMeans:
                         "pinned_addr": target_addr,
                     }
 
+                if fault_tolerance and not fault_mimicked:
+                    killed_addr, killed_pid = DaskFaultTolerance.kill_worker(active_client)
+                    fault_mimicked = True
+                    if killed_addr is not None:
+                        last_killed_worker = killed_addr
+                        ev = fault_handler.record_event(
+                            "worker_killed",
+                            i,
+                            (0, i, 0, 0),
+                            f"Killed worker {killed_addr} (pid={killed_pid})",
+                            dead_worker=killed_addr,
+                            new_worker=None,
+                        )
+                        self.fault_events.append(ev)
+
                 while pending:
                     if self._is_stop(monitor):
                         active_client.cancel(list(pending.keys()))
@@ -262,19 +279,28 @@ class KMeans:
                                 fut, meta["pinned_addr"], alive_addrs
                             )
 
-                            if need_retry:
-                                fault_handler.record_event("reschedule", i, meta["task"], reason)
-                                self.fault_events.append(fault_handler.events[-1])
+                            if fault_tolerance and need_retry:
+                                dead_addr = meta["pinned_addr"] or last_killed_worker
+                                new_addr = (
+                                    fault_handler.choose_target_address("static", meta["slot"], alive_addrs)
+                                    if scheduler.mode == "static" and alive_addrs
+                                    else (alive_addrs[0] if alive_addrs else None)
+                                )
+                                ev = fault_handler.record_event(
+                                    "reschedule",
+                                    i,
+                                    meta["task"],
+                                    reason,
+                                    dead_worker=dead_addr,
+                                    new_worker=new_addr,
+                                )
+                                self.fault_events.append(ev)
+
                                 try:
                                     fut.cancel()
                                 except Exception:
                                     pass
 
-                                new_addr = (
-                                    fault_handler.choose_target_address("static", meta["slot"], alive_addrs)
-                                    if scheduler.mode == "static" and alive_addrs
-                                    else None
-                                )
                                 if scheduler.mode == "static" and new_addr:
                                     retry_fut = active_client.submit(
                                         _run_chunk,

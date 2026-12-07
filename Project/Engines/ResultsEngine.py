@@ -69,6 +69,18 @@ class ResultsEngine:
         self.history = self._read_json(self.history_file, {})
         self.similar_map = self._read_json(self.similar_map_file, {})
         self.workers_data = self._read_json(self.workers_file, {})
+        self.rebuild_similar_map()
+
+    def rebuild_similar_map(self):
+        all_history = dict(self.history)
+        self.similar_map = {}
+        self.history = {}
+
+        for run_id, run in all_history.items():
+            run_copy = dict(run)
+            run_copy["id"] = str(run_copy.get("id", run_id))
+            self.map_new_run(run_copy)
+            self.history[str(run_id)] = run_copy
 
     def _write_json_files(self, path=None):
         out_dir = Path(path) if path is not None else self.folder_path
