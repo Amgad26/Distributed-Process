@@ -901,5 +901,48 @@
       ]
     ],
     "ssd": 3539327497.870522
+  },
+  "587": {
+    "id": "587",
+    "timestamp": "2026-12-08 03:34:45",
+    "mode": "Distributed",
+    "points": 100000,
+    "data_hash": "821c6ec29eec79a8",
+    "clusters": 5,
+    "max_iterations": 50,
+    "seed": 42,
+    "workers": 5,
+    "chunk_size": 1000,
+    "scheduling": "Static",
+    "load_balancing": "Disabled",
+    "fault_tolerance": "Enabled",
+    "total_time": 29.748,
+    "peak_ram_mb": 730.0,
+    "tasks_completed": 3300,
+    "tasks_failed": 0,
+    "iterations": 33,
+    "centroids": [
+      [
+        752.9230607348794,
+        238.2599856896334
+      ],
+      [
+        832.883138955635,
+        749.7493992850026
+      ],
+      [
+        164.05133614627286,
+        746.8107126113455
+      ],
+      [
+        499.38880650299336,
+        717.5745592354589
+      ],
+      [
+        247.56389342033714,
+        237.3162672020747
+      ]
+    ],
+    "ssd": 3551941979.4961996
   }
 }
