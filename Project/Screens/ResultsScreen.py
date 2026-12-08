@@ -48,6 +48,11 @@ CHART_KEY_MAP = {
     "timeline": "report_timeline",
 }
 
+SPINBOXS_DEFAULTS = {"time": 322,
+                     "speedup": 932,
+                     "chunk": 924,
+                     "timeline": 264,}
+
 # Enable/disable the baseline in chart 2 
 ENABLE_BASELINE = False
 
@@ -138,7 +143,7 @@ class ResultsScreen(QWidget):
             widget_panel = QWidget()
             widget_layout = QHBoxLayout(widget_panel)
 
-            id_input = make_spin_box(1, 1, 1_000_000, 100)
+            id_input = make_spin_box(SPINBOXS_DEFAULTS[key], 1, 1_000_000, 100)
             self.id_inputs[key] = id_input
 
             choose_id_button = make_button("Choose experiment ID")

@@ -7,7 +7,10 @@ import numpy as np
 from Engines.ExperimentRunner import experiment_start
 from Engines.ResultsEngine import ResultsEngine
 
-CONFIG_FILE_PATH = "Project/Rescources/Other/Experiment Generator/batch_configs.json"
+# CHART_NUM = 4
+# CONFIG_FILE_PATH = f"Project/SavedResults/Batch Experiments Configs/chart{CHART_NUM}.json"
+
+CONFIG_FILE_PATH = f"Project/SavedResults/Batch Experiments Configs/extra.json"
 
 # MODE = "PRINT"
 MODE = "SAVE"

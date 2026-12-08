@@ -1,0 +1,38 @@
+[
+  {
+    "data_size": 100000,
+    "seed": 1,
+    "features": 2,
+    "parameters": {
+      "Number of clusters (K)": 5,
+      "Maximum iterations": 50,
+      "Random seed": 42
+    },
+    "execution": {
+      "Execution Mode": "Distributed",
+      "Number of Workers": 15,
+      "Task Scheduling": "Static",
+      "Chunk Size": 2500,
+      "Load Balancing": "Disabled",
+      "Dask Fault Tolerance": "Disabled"
+    }
+  },
+  {
+    "data_size": 100000,
+    "seed": 1,
+    "features": 2,
+    "parameters": {
+      "Number of clusters (K)": 5,
+      "Maximum iterations": 50,
+      "Random seed": 42
+    },
+    "execution": {
+      "Execution Mode": "Multi-Core",
+      "Number of Workers": 4,
+      "Task Scheduling": "Static",
+      "Chunk Size": 50,
+      "Load Balancing": "Disabled",
+      "Dask Fault Tolerance": "Disabled"
+    }
+  }
+]

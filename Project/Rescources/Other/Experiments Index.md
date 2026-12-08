@@ -35,7 +35,7 @@
 | 15593 | 50000      |
 | 16099 | 5          |
 | 16761 | 10         |
-### 4) Worker timeline
+### 4) Worker timeline (distributed)
 
 | ID    | data      | chunk size | workers |
 | ----- | --------- | ---------- | ------- |
